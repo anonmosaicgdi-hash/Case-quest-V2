@@ -8,6 +8,11 @@ import {
   type ShareOutcome,
   type UserState,
 } from '../data/caseData';
+import {
+  assignTwinId,
+  getEffectiveTwinSeed,
+  resolveStageForTwin,
+} from '../utils/numericTwin';
 import { PercentileRing } from './Primitives';
 
 interface CasePlayerViewProps {
@@ -59,7 +64,7 @@ export function CasePlayerView({
     newPercentile: number;
     outcome: ShareOutcome;
   } | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(3 * 60 + 42);
+  const [secondsLeft, setSecondsLeft] = useState(activeCase.durationSeconds);
 
   // Calculator state
   const [calcOpen, setCalcOpen] = useState(false);
@@ -67,22 +72,29 @@ export function CasePlayerView({
   const [calcDisplay, setCalcDisplay] = useState('0');
   const [calcPreview, setCalcPreview] = useState('');
 
-  const stage = activeCase.stages[stageIndex] ?? activeCase.stages[0];
+  const twinId = assignTwinId(getEffectiveTwinSeed(user), activeCase.id);
+  const rawStage = activeCase.stages[stageIndex] ?? activeCase.stages[0];
+  const stage = resolveStageForTwin(rawStage, twinId);
   const isPartner = mode === 'partner';
+  const isSharpener = activeCase.kind === 'sharpener';
   const noteKey = `${activeCase.id}-${stage.stageNumber}`;
   const noteValue = user.scratchNotes[noteKey] ?? '';
 
   const tierInfoBefore = getTierForElo(user.elo);
   const previewEloGain = isPartner ? stage.eloGainPartner : stage.eloGainGuided;
 
-  // Reset stage selection state when switching stages or cases
+  // Reset stage selection state and timer when switching stages or cases
   useEffect(() => {
     setStageIndex(Math.min(Math.max(0, initialStageIndex), activeCase.stages.length - 1));
     setSelectedOption(null);
     setHintOpen(false);
     setRevealOpen(false);
     setLockedResult(null);
-  }, [caseId, initialStageIndex, activeCase.stages.length]);
+    setSecondsLeft(activeCase.durationSeconds);
+    setCalcExpr('');
+    setCalcDisplay('0');
+    setCalcPreview('');
+  }, [caseId, initialStageIndex, activeCase.stages.length, activeCase.durationSeconds]);
 
   // Countdown timer
   useEffect(() => {
@@ -159,7 +171,7 @@ export function CasePlayerView({
       setHintOpen(false);
       setRevealOpen(false);
       setLockedResult(null);
-      setSecondsLeft(3 * 60 + 42);
+      setSecondsLeft(activeCase.durationSeconds);
     } else {
       onExit();
     }
@@ -236,14 +248,35 @@ export function CasePlayerView({
             ← EXIT
           </button>
 
-          <div className="flex items-center gap-3 md:gap-4 font-mono text-[11px] md:text-xs tracking-[0.05em] md:tracking-[0.06em] uppercase tabular-nums min-w-0">
-            <span className="text-chalk font-medium truncate">
-              <span className="hidden md:inline">{activeCase.code} · </span>
-              STAGE {String(stage.stageNumber).padStart(2, '0')} /{' '}
-              {String(stage.totalStages).padStart(2, '0')} · {stage.stageTag}
+          <div className="flex items-center gap-2 md:gap-3 font-mono text-[11px] md:text-xs tracking-[0.04em] md:tracking-[0.06em] uppercase tabular-nums min-w-0">
+            <span data-testid="player-stage-stamp" className="text-chalk font-medium truncate">
+              {isSharpener ? (
+                <>
+                  <span className="hidden md:inline">
+                    2-MIN SHARPENER · STAGE {String(stage.stageNumber).padStart(2, '0')} /{' '}
+                    {String(stage.totalStages).padStart(2, '0')} · {stage.stageTag}
+                  </span>
+                  <span className="md:hidden">
+                    2-MIN · {String(stage.stageNumber).padStart(2, '0')} /{' '}
+                    {String(stage.totalStages).padStart(2, '0')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="hidden md:inline">{activeCase.code} · </span>
+                  STAGE {String(stage.stageNumber).padStart(2, '0')} /{' '}
+                  {String(stage.totalStages).padStart(2, '0')} · {stage.stageTag}
+                </>
+              )}
+            </span>
+            <span
+              data-testid="player-twin-tag"
+              className="px-1.5 md:px-2 py-0.5 border border-obsidian-rule text-obsidian-secondary text-[11px] font-medium tracking-[0.05em] whitespace-nowrap shrink-0"
+            >
+              {twinId}
             </span>
             {isPartner && (
-              <span className="hidden md:inline-flex px-2.5 py-1 border border-vermilion text-vermilion text-[11px] font-medium items-center gap-1.5 whitespace-nowrap shrink-0">
+              <span className="hidden lg:inline-flex px-2.5 py-1 border border-vermilion text-vermilion text-[11px] font-medium items-center gap-1.5 whitespace-nowrap shrink-0">
                 <span className="w-1.5 h-1.5 bg-vermilion inline-block" aria-hidden="true" />
                 <span>1.25× ELO ACTIVE</span>
               </span>
@@ -360,13 +393,13 @@ export function CasePlayerView({
                         : 'border-chalk-rule text-chalk-muted'
                     }`}
                   >
-                    <th scope="col" className="text-left font-medium py-2.5 md:py-3 pr-2 md:pr-3">
+                    <th scope="col" className="text-left font-medium leading-tight py-2.5 md:py-3 pr-2 md:pr-3">
                       {stage.columns[0]}
                     </th>
-                    <th scope="col" className="text-right font-medium py-2.5 md:py-3 px-2 md:px-3">
+                    <th scope="col" className="text-right font-medium leading-tight py-2.5 md:py-3 px-2 md:px-3">
                       {stage.columns[1]}
                     </th>
-                    <th scope="col" className="text-right font-medium py-2.5 md:py-3 pl-2 md:pl-3">
+                    <th scope="col" className="text-right font-medium leading-tight py-2.5 md:py-3 pl-2 md:pl-3">
                       {stage.columns[2]}
                     </th>
                   </tr>
@@ -450,7 +483,7 @@ export function CasePlayerView({
                         setRevealOpen(false);
                         setLockedResult(null);
                       }}
-                      className={`px-2.5 py-1 font-mono text-[11px] tabular-nums border cursor-pointer transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center px-2.5 py-1 font-mono text-[11px] tabular-nums border cursor-pointer transition-colors ${
                         isCurrent
                           ? isPartner
                             ? 'bg-chalk text-obsidian border-chalk font-semibold'
@@ -592,7 +625,7 @@ export function CasePlayerView({
             <button
               type="button"
               onClick={() => setCalcOpen(false)}
-              className="text-obsidian-secondary hover:text-chalk cursor-pointer px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
+              className="min-h-[44px] md:min-h-0 inline-flex items-center text-obsidian-secondary hover:text-chalk cursor-pointer px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
             >
               CLOSE ×
             </button>
@@ -611,14 +644,14 @@ export function CasePlayerView({
             <button
               type="button"
               onClick={() => handleCalcAction('percent')}
-              className="min-h-[40px] md:py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer"
+              className="min-h-[44px] md:py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer"
             >
               % OF VAL
             </button>
             <button
               type="button"
               onClick={() => handleCalcAction('margin')}
-              className="min-h-[40px] md:py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer"
+              className="min-h-[44px] md:py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer"
             >
               MARGIN (R−C)/R
             </button>
@@ -838,7 +871,7 @@ export function CasePlayerView({
               <button
                 type="button"
                 onClick={() => setRevealOpen(false)}
-                className="font-mono text-[11px] md:text-xs text-obsidian-secondary hover:text-chalk uppercase tracking-[0.05em] md:tracking-[0.06em] cursor-pointer px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center font-mono text-[11px] md:text-xs text-obsidian-secondary hover:text-chalk uppercase tracking-[0.05em] md:tracking-[0.06em] cursor-pointer px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
               >
                 <span className="hidden md:inline">REVIEW EXHIBIT ×</span>
                 <span className="md:hidden">CLOSE ×</span>

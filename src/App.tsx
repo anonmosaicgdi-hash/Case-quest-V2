@@ -9,6 +9,8 @@ import {
   type UserState,
   type ViewName,
 } from './data/caseData';
+import { generateSessionSeed } from './utils/numericTwin';
+import { parseRoute, routeToPath, type AgeBand } from './utils/validation';
 import { CampusIndexView } from './components/CampusIndexView';
 import { CasePlayerView } from './components/CasePlayerView';
 import { DashboardView } from './components/DashboardView';
@@ -20,11 +22,20 @@ const STORAGE_KEY = 'casequest_v2_state';
 function loadUserState(): UserState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_USER_STATE;
+    if (!raw) {
+      return {
+        ...INITIAL_USER_STATE,
+        sessionSeed: generateSessionSeed(),
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<UserState>;
     return {
       ...INITIAL_USER_STATE,
       ...parsed,
+      sessionSeed:
+        typeof parsed.sessionSeed === 'string' && parsed.sessionSeed.trim()
+          ? parsed.sessionSeed
+          : generateSessionSeed(),
       trackProgress: {
         ...INITIAL_USER_STATE.trackProgress,
         ...(parsed.trackProgress ?? {}),
@@ -33,17 +44,30 @@ function loadUserState(): UserState {
       completedStages: Array.isArray(parsed.completedStages) ? parsed.completedStages : [],
     };
   } catch {
-    return INITIAL_USER_STATE;
+    return {
+      ...INITIAL_USER_STATE,
+      sessionSeed: generateSessionSeed(),
+    };
   }
 }
 
+function getInitialRoute() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1' && window.location.pathname === '/') {
+    return parseRoute('/today');
+  }
+  return parseRoute(window.location.pathname);
+}
+
 export default function App() {
-  const [view, setView] = useState<ViewName>('landing');
-  const [dashboardTab, setDashboardTab] = useState<'today' | 'tracks'>('today');
-  const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardTab>('campus');
+  const initialRoute = getInitialRoute();
+
+  const [view, setView] = useState<ViewName>(initialRoute.view);
+  const [dashboardTab, setDashboardTab] = useState<'today' | 'tracks'>(initialRoute.dashboardTab);
+  const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardTab>(initialRoute.leaderboardTab);
   const [mode, setMode] = useState<DifficultyMode>('guided');
-  const [activeCaseId, setActiveCaseId] = useState<string>('drop-14');
-  const [activeStageIndex, setActiveStageIndex] = useState<number>(1);
+  const [activeCaseId, setActiveCaseId] = useState<string>(initialRoute.caseId);
+  const [activeStageIndex, setActiveStageIndex] = useState<number>(initialRoute.stageIndex);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>('caught');
   const [previousView, setPreviousView] = useState<ViewName>('dashboard');
   const [user, setUser] = useState<UserState>(() => loadUserState());
@@ -56,61 +80,105 @@ export default function App() {
     }
   }, [user]);
 
-  const handleNavigate = useCallback((nextView: ViewName, target?: string) => {
-    if (nextView === 'dashboard') {
-      setDashboardTab(target === 'foundation-tracks' ? 'tracks' : 'today');
-      setView('dashboard');
-      window.setTimeout(() => {
-        if (target) {
-          document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-      }, 60);
-      return;
+  // Sync browser back/forward button transitions cleanly
+  useEffect(() => {
+    function handlePopState() {
+      const parsed = parseRoute(window.location.pathname);
+      setView(parsed.view);
+      setDashboardTab(parsed.dashboardTab);
+      setLeaderboardTab(parsed.leaderboardTab);
+      setActiveCaseId(parsed.caseId);
+      setActiveStageIndex(parsed.stageIndex);
     }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
-    if (nextView === 'campus') {
-      setLeaderboardTab(target === 'individual' ? 'individual' : 'campus');
-      setView('campus');
+  const syncUrl = useCallback((nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+  }, []);
+
+  const handleNavigate = useCallback(
+    (nextView: ViewName, target?: string) => {
+      syncUrl(routeToPath(nextView, target));
+
+      if (nextView === 'dashboard') {
+        setDashboardTab(target === 'foundation-tracks' ? 'tracks' : 'today');
+        setView('dashboard');
+        window.setTimeout(() => {
+          if (target === 'foundation-tracks') {
+            document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0 });
+          }
+        }, 60);
+        return;
+      }
+
+      if (nextView === 'campus') {
+        setLeaderboardTab(target === 'individual' ? 'individual' : 'campus');
+        setView('campus');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (nextView === 'player') {
+        setActiveCaseId(target ?? 'drop-14');
+        setActiveStageIndex(target === 'drop-14' || !target ? 1 : 0);
+        setView('player');
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (nextView === 'share') {
+        setPreviousView(view === 'share' ? 'dashboard' : view);
+        setView('share');
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      setView('landing');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
+    },
+    [view, syncUrl]
+  );
 
-    if (nextView === 'player') {
-      setActiveCaseId(target ?? 'drop-14');
-      setActiveStageIndex(target === 'drop-14' || !target ? 1 : 0);
+  const handleCompleteGate = useCallback(
+    ({
+      email,
+      ageBand,
+      guardianEmail,
+    }: {
+      email: string;
+      ageBand: AgeBand;
+      guardianEmail?: string;
+    }) => {
+      const campus = mapEmailToCampus(email);
+      setUser((prev) => ({
+        ...prev,
+        email,
+        campus,
+        dpdpVerified: true,
+        ageBand,
+        guardianEmail,
+      }));
+      handleNavigate('dashboard', 'today-drop');
+    },
+    [handleNavigate]
+  );
+
+  const handleOpenCase = useCallback(
+    (caseId: string, stageIndex = 0) => {
+      setActiveCaseId(caseId);
+      setActiveStageIndex(stageIndex);
+      syncUrl(routeToPath('player', caseId));
       setView('player');
       window.scrollTo({ top: 0 });
-      return;
-    }
-
-    if (nextView === 'share') {
-      setPreviousView(view === 'share' ? 'dashboard' : view);
-      setView('share');
-      window.scrollTo({ top: 0 });
-      return;
-    }
-
-    setView('landing');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [view]);
-
-  const handleVerifyEmail = useCallback((email: string) => {
-    const campus = mapEmailToCampus(email);
-    setUser((prev) => ({
-      ...prev,
-      email,
-      campus,
-    }));
-  }, []);
-
-  const handleOpenCase = useCallback((caseId: string, stageIndex = 0) => {
-    setActiveCaseId(caseId);
-    setActiveStageIndex(stageIndex);
-    setView('player');
-    window.scrollTo({ top: 0 });
-  }, []);
+    },
+    [syncUrl]
+  );
 
   const handleRecordAnswer = useCallback(
     ({
@@ -184,10 +252,11 @@ export default function App() {
       setActiveStageIndex(stageIndex);
       setShareOutcome(outcome);
       setPreviousView('player');
+      syncUrl(routeToPath('share'));
       setView('share');
       window.scrollTo({ top: 0 });
     },
-    []
+    [syncUrl]
   );
 
   const handleSaveNote = useCallback((noteKey: string, note: string) => {
@@ -205,7 +274,7 @@ export default function App() {
       <LandingView
         user={user}
         onNavigate={handleNavigate}
-        onVerifyEmail={handleVerifyEmail}
+        onCompleteGate={handleCompleteGate}
       />
     );
   }
@@ -244,7 +313,10 @@ export default function App() {
       <CampusIndexView
         user={user}
         activeTab={leaderboardTab}
-        onTabChange={setLeaderboardTab}
+        onTabChange={(tab) => {
+          setLeaderboardTab(tab);
+          syncUrl(routeToPath('campus', tab === 'individual' ? 'individual' : undefined));
+        }}
         onNavigate={handleNavigate}
       />
     );
@@ -256,7 +328,10 @@ export default function App() {
       caseId={activeCaseId}
       stageIndex={activeStageIndex}
       initialOutcome={shareOutcome}
-      onBack={() => setView(previousView === 'share' ? 'dashboard' : previousView)}
+      onBack={() => {
+        const dest = previousView === 'share' ? 'dashboard' : previousView;
+        handleNavigate(dest, dest === 'dashboard' ? 'today-drop' : undefined);
+      }}
     />
   );
 }

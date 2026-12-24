@@ -36,6 +36,7 @@ export function DashboardView({
   onOpenCase,
 }: DashboardViewProps) {
   const [remainingSeconds, setRemainingSeconds] = useState(4 * 3600 + 18 * 60 + 22);
+  const [lockedDayNotice, setLockedDayNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -64,12 +65,21 @@ export function DashboardView({
       <section id="telemetry-strip" className="w-full bg-obsidian border-b border-obsidian-rule">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-12 md:divide-x divide-y md:divide-y-0 divide-obsidian-rule">
           {/* Slot 1: Rank & Goal-Gradient Bar (5 cols) */}
-          <div className="md:col-span-5 px-4 md:px-12 py-3.5 md:py-5 flex flex-col justify-center gap-2 md:gap-2.5">
-            <div className="flex items-center justify-between gap-2 font-mono text-[11px] md:text-xs tabular-nums">
-              <span className="text-chalk font-medium tracking-[0.05em] md:tracking-[0.06em]">
+          <div
+            data-testid="telemetry-left"
+            className="md:col-span-5 px-4 md:px-8 xl:px-12 py-3.5 md:py-5 flex flex-col justify-center gap-2 md:gap-2.5 min-w-0"
+          >
+            <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1 xl:gap-3 font-mono text-[11px] md:text-xs tabular-nums">
+              <span
+                data-testid="telemetry-elo"
+                className="text-chalk font-medium tracking-[0.05em] md:tracking-[0.06em] whitespace-nowrap"
+              >
                 {tierInfo.current.name} · {user.elo.toLocaleString()} ELO
               </span>
-              <span className="text-emerald-obsidian font-medium tracking-[0.04em] whitespace-nowrap">
+              <span
+                data-testid="telemetry-next-tier"
+                className="text-emerald-obsidian font-medium tracking-[0.04em] whitespace-nowrap"
+              >
                 {tierInfo.next
                   ? `+${tierInfo.pointsToNext} ELO TO ${tierInfo.next.name}`
                   : 'PARTNER SEAL'}
@@ -81,28 +91,41 @@ export function DashboardView({
                 style={{ width: `${tierInfo.progressPct}%` }}
               />
             </div>
-            <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
-              <span className="text-obsidian-muted">
+            <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+              <span className="text-obsidian-muted whitespace-nowrap">
                 {tierInfo.pointsInTier} / {tierInfo.tierSpan} TIER PTS
               </span>
-              <span className="text-brass-obsidian tracking-[0.06em]">PARTNER 2000+</span>
+              <span className="text-brass-obsidian tracking-[0.06em] whitespace-nowrap">
+                PARTNER 2000+
+              </span>
             </div>
           </div>
 
-          {/* Slot 2 & 3 on mobile side-by-side, separate cols on desktop */}
-          <div className="grid grid-cols-12 md:contents divide-x divide-obsidian-rule">
+          {/* Slot 2 & 3: mobile 2-col row, desktop separate grid columns */}
+          <div className="grid grid-cols-[1fr_auto] md:contents divide-x divide-obsidian-rule">
             {/* Slot 2: Loss-Aversion Streak & Live Reset Clock (4 cols) */}
-            <div className="col-span-7 md:col-span-4 px-4 md:px-10 py-3 md:py-5 flex items-center gap-2.5 md:gap-3">
-              <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-vermilion inline-block shrink-0" aria-hidden="true" />
-              <div className="flex flex-col gap-0.5 font-mono tabular-nums">
-                <span className="text-[11px] md:text-xs font-medium text-chalk tracking-[0.04em] md:tracking-[0.06em] uppercase">
+            <div
+              data-testid="telemetry-center"
+              className="md:col-span-4 px-3 md:px-6 xl:px-10 py-3 md:py-5 flex items-center gap-2 md:gap-3 min-w-0"
+            >
+              <span
+                className="w-1.5 h-1.5 md:w-2 md:h-2 bg-vermilion inline-block shrink-0"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col gap-0.5 font-mono tabular-nums min-w-0">
+                <span
+                  data-testid="telemetry-streak"
+                  className="text-[11px] md:text-xs font-medium text-chalk tracking-[0.04em] md:tracking-[0.06em] uppercase whitespace-nowrap"
+                >
                   {String(user.streakDays).padStart(2, '0')} DAY STREAK
-                  <span className="hidden md:inline"> · {formatClock(remainingSeconds)} TO 00:00 IST</span>
                 </span>
-                <span className="md:hidden text-[10px] text-obsidian-muted">
+                <span
+                  data-testid="telemetry-reset-clock"
+                  className="text-[11px] md:text-xs text-obsidian-secondary tracking-[0.03em] md:tracking-[0.04em] uppercase whitespace-nowrap"
+                >
                   {formatClock(remainingSeconds)} TO 00:00 IST
                 </span>
-                <span className="hidden md:inline text-[11px] text-obsidian-muted tracking-[0.04em] uppercase">
+                <span className="hidden lg:inline text-[11px] text-obsidian-muted tracking-[0.04em] uppercase whitespace-nowrap">
                   {user.completedDropToday
                     ? "TODAY'S DROP SECURED · STREAK PROTECTED"
                     : "SOLVE TODAY'S DROP TO PROTECT STREAK"}
@@ -111,21 +134,27 @@ export function DashboardView({
             </div>
 
             {/* Slot 3: Minimal Hairline SVG Percentile Ring (3 cols) */}
-            <div className="col-span-5 md:col-span-3 px-3 md:px-10 py-3 md:py-5 flex items-center justify-end gap-2.5 md:gap-4">
+            <div
+              data-testid="telemetry-right"
+              className="md:col-span-3 px-3 md:px-6 xl:px-10 py-3 md:py-5 flex items-center justify-end gap-2 md:gap-4 shrink-0"
+            >
               <PercentileRing
                 percent={100 - percentileTop}
-                sizeClass="w-9 h-9 md:w-12 md:h-12"
+                sizeClass="w-8 h-8 md:w-12 md:h-12"
                 radius={20}
                 viewBox={48}
               />
-              <div className="flex flex-col gap-0.5 font-mono tabular-nums text-right">
-                <span className="text-[10px] md:text-xs font-semibold text-emerald-obsidian tracking-[0.06em] leading-tight">
-                  TOP {percentileTop}%<span className="hidden md:inline"> · INDIA</span>
+              <div className="flex flex-col gap-0.5 font-mono tabular-nums text-right shrink-0">
+                <span
+                  data-testid="telemetry-percentile"
+                  className="text-[11px] md:text-xs font-semibold text-emerald-obsidian tracking-[0.04em] md:tracking-[0.06em] leading-tight whitespace-nowrap"
+                >
+                  TOP {percentileTop}% · INDIA
                 </span>
-                <span className="md:hidden text-[10px] text-obsidian-muted leading-tight">
-                  INDIA
-                </span>
-                <span className="hidden md:inline text-[11px] text-obsidian-muted">
+                <span
+                  data-testid="telemetry-cohort-rank"
+                  className="text-[11px] text-obsidian-muted leading-tight whitespace-nowrap"
+                >
                   COHORT RANK #{user.cohortRank}
                 </span>
               </div>
@@ -235,37 +264,60 @@ export function DashboardView({
             <div className="max-w-[1440px] mx-auto grid grid-cols-7 divide-x divide-obsidian-rule">
               {WEEKLY_RHYTHM.map((item) => {
                 const isToday = item.status === 'TODAY';
-                const isDone = item.status === 'COMPLETED' || (isToday && user.completedDropToday);
+                const isSharpenerCompleted =
+                  Boolean(item.caseId) &&
+                  user.completedStages.includes(`${item.caseId}-s1`);
+                const isDone =
+                  item.status === 'COMPLETED' ||
+                  (isToday && user.completedDropToday) ||
+                  isSharpenerCompleted;
+                const isPlayable = Boolean(item.caseId);
+                const isLocked = !isPlayable;
+
                 return (
                   <button
                     key={item.day}
                     type="button"
-                    disabled={!isToday && !isDone}
+                    data-testid={`rhythm-${item.day.toLowerCase()}`}
+                    aria-disabled={isLocked ? 'true' : undefined}
                     onClick={() => {
-                      if (isToday) onOpenCase('drop-14', 1);
+                      if (item.caseId) {
+                        setLockedDayNotice(null);
+                        onOpenCase(item.caseId, item.stageIndex ?? 0);
+                      } else {
+                        setLockedDayNotice(
+                          `${item.day} [${item.kindDesktop}] · UNLOCKS AT 00:00 IST`
+                        );
+                      }
                     }}
-                    className={`py-3 px-1 md:px-5 md:py-4 flex flex-col md:flex-row items-center md:justify-between gap-1 text-left ${
+                    className={`min-h-[60px] py-3 px-0.5 md:px-5 md:py-4 flex flex-col md:flex-row items-center md:justify-between gap-1 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-chalk ${
                       isToday && !isDone
                         ? 'border-t-2 border-vermilion cursor-pointer hover:bg-obsidian-hover'
                         : isToday && isDone
                           ? 'border-t-2 border-emerald-obsidian cursor-pointer hover:bg-obsidian-hover'
-                          : isDone
-                            ? 'cursor-default'
-                            : 'cursor-default'
+                          : isPlayable
+                            ? 'border-t-2 border-transparent hover:border-chalk cursor-pointer hover:bg-obsidian-hover'
+                            : 'border-t-2 border-transparent cursor-pointer hover:bg-obsidian-surface'
                     }`}
                   >
                     <div className="flex flex-col items-center md:items-start gap-1 font-mono tabular-nums">
                       <span
-                        className={`text-[10px] md:text-xs tracking-[0.06em] ${
-                          isToday || isDone ? 'text-chalk font-semibold' : 'text-obsidian-muted'
+                        className={`text-[11px] md:text-xs tracking-[0.04em] md:tracking-[0.06em] ${
+                          isPlayable ? 'text-chalk font-semibold' : 'text-obsidian-muted'
                         }`}
                       >
                         {item.day}
                         <span className="hidden md:inline"> [{item.kindDesktop}]</span>
                       </span>
                       <span
-                        className={`md:hidden text-[9px] ${
-                          isDone ? 'text-emerald-obsidian' : isToday ? 'text-obsidian-secondary' : 'text-obsidian-muted'
+                        className={`md:hidden text-[11px] ${
+                          isDone
+                            ? 'text-emerald-obsidian'
+                            : isToday
+                              ? 'text-vermilion'
+                              : isPlayable
+                                ? 'text-obsidian-secondary'
+                                : 'text-obsidian-muted'
                         }`}
                       >
                         {item.kindMobile}
@@ -276,16 +328,24 @@ export function DashboardView({
                             ? 'text-emerald-obsidian'
                             : isToday
                               ? 'text-vermilion'
-                              : 'text-obsidian-muted'
+                              : isPlayable
+                                ? 'text-obsidian-secondary'
+                                : 'text-obsidian-muted'
                         }`}
                       >
-                        {isDone ? 'COMPLETED' : isToday ? 'TODAY · LIVE' : 'LOCKED'}
+                        {isDone
+                          ? 'COMPLETED'
+                          : isToday
+                            ? 'TODAY · LIVE'
+                            : isPlayable
+                              ? '2-MIN · OPEN'
+                              : 'LOCKED'}
                       </span>
                     </div>
 
                     {isDone ? (
                       <svg
-                        className="w-3 h-3 md:w-4 md:h-4 text-emerald-obsidian shrink-0"
+                        className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-obsidian shrink-0"
                         viewBox="0 0 16 16"
                         fill="none"
                         stroke="currentColor"
@@ -299,8 +359,15 @@ export function DashboardView({
                         className="w-1.5 h-1.5 md:w-2 md:h-2 bg-vermilion inline-block shrink-0"
                         aria-hidden="true"
                       />
+                    ) : isPlayable ? (
+                      <span
+                        className="font-mono text-[11px] md:text-xs text-chalk leading-none shrink-0"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
                     ) : (
-                      <span className="font-mono text-[10px] md:text-xs text-obsidian-muted leading-none">
+                      <span className="font-mono text-[11px] md:text-xs text-obsidian-muted leading-none">
                         —
                       </span>
                     )}
@@ -308,6 +375,32 @@ export function DashboardView({
                 );
               })}
             </div>
+
+            {lockedDayNotice && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="rhythm-locked-notice"
+                className="border-t border-obsidian-rule bg-obsidian-surface"
+              >
+                <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-2.5 flex items-center justify-between gap-3 font-mono text-[11px] md:text-xs tracking-[0.05em] uppercase tabular-nums">
+                  <span className="flex items-center gap-2 text-obsidian-secondary">
+                    <span
+                      className="w-1.5 h-1.5 bg-vermilion inline-block shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{lockedDayNotice}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLockedDayNotice(null)}
+                    className="min-h-[44px] md:min-h-0 px-2 py-1 text-obsidian-muted hover:text-chalk uppercase cursor-pointer whitespace-nowrap"
+                  >
+                    DISMISS ×
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

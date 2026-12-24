@@ -426,16 +426,16 @@ export function CampusIndexView({
                 <table className="w-full table-fixed border-collapse font-mono text-xs tabular-nums">
                   <thead>
                     <tr className="border-b border-chalk-rule text-[11px] text-chalk-muted uppercase">
-                      <th scope="col" className="py-2.5 pr-2 text-left font-medium w-9">
+                      <th scope="col" className="py-2.5 pr-1 text-left font-medium w-8">
                         RK
                       </th>
-                      <th scope="col" className="py-2.5 px-2 text-left font-medium">
+                      <th scope="col" className="py-2.5 px-1.5 text-left font-medium">
                         CAMPUS
                       </th>
-                      <th scope="col" className="py-2.5 px-2 text-right font-medium w-16">
+                      <th scope="col" className="py-2.5 px-1 text-right font-medium w-[76px]">
                         INDEX
                       </th>
-                      <th scope="col" className="py-2.5 pl-2 pr-2.5 text-right font-medium w-14">
+                      <th scope="col" className="py-2.5 pl-1 pr-2 text-right font-medium w-12">
                         7D Δ
                       </th>
                     </tr>
@@ -455,13 +455,13 @@ export function CampusIndexView({
                           }
                         >
                           <td
-                            className={`py-3 pr-2 font-semibold ${isUserCampus ? 'pl-2' : ''} ${
+                            className={`py-3 pr-1 font-semibold ${isUserCampus ? 'pl-2' : ''} ${
                               isLocked ? 'align-top' : ''
                             }`}
                           >
                             {campus.rank}
                           </td>
-                          <td className="py-3 px-2">
+                          <td className="py-3 px-1.5">
                             <div
                               className={`font-body text-[13px] font-bold ${
                                 isLocked ? '' : 'truncate'
@@ -478,14 +478,14 @@ export function CampusIndexView({
                                       style={{ width: `${pct}%` }}
                                     />
                                   </div>
-                                  <span className="text-[11px] text-chalk-muted">
+                                  <span className="text-[11px] text-chalk-muted whitespace-nowrap">
                                     {campus.active}/{campus.quorumTarget}
                                   </span>
                                 </div>
                                 <button
                                   type="button"
                                   onClick={handleCopyInvite}
-                                  className="mt-1.5 font-mono text-[11px] font-semibold text-emerald-chalk leading-snug text-left cursor-pointer"
+                                  className="mt-1 min-h-[44px] inline-flex items-center py-1 font-mono text-[11px] font-semibold text-emerald-chalk leading-snug text-left cursor-pointer"
                                 >
                                   {copiedInvite
                                     ? 'INVITE COPIED ✓'
@@ -495,20 +495,20 @@ export function CampusIndexView({
                             )}
                           </td>
                           <td
-                            className={`py-3 px-2 text-right font-semibold ${
+                            className={`py-3 px-1 text-right font-semibold ${
                               isLocked ? 'align-top' : ''
                             }`}
                           >
                             {campus.powerIndex !== null ? (
                               campus.powerIndex.toLocaleString()
                             ) : (
-                              <span className="inline-block px-1.5 py-0.5 border border-chalk-rule font-mono text-[11px] font-medium text-chalk-muted uppercase">
+                              <span className="inline-block px-1.5 py-0.5 border border-chalk-rule font-mono text-[11px] font-medium text-chalk-muted uppercase whitespace-nowrap">
                                 LOCKED
                               </span>
                             )}
                           </td>
                           <td
-                            className={`py-3 pl-2 pr-2.5 text-right font-semibold ${
+                            className={`py-3 pl-1 pr-2 text-right font-semibold ${
                               isLocked
                                 ? 'align-top text-chalk-muted'
                                 : campus.delta7d !== null && campus.delta7d < 0

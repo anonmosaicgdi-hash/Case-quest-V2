@@ -115,7 +115,7 @@ export function WorkspaceHeader({
         <button
           type="button"
           onClick={() => onNavigate('landing')}
-          className="font-display text-base md:text-xl tracking-[-0.04em] text-chalk uppercase whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
+          className="min-h-[44px] md:min-h-0 inline-flex items-center font-display text-base md:text-xl tracking-[-0.04em] text-chalk uppercase whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
         >
           CASEQUEST
         </button>
@@ -144,11 +144,13 @@ export function WorkspaceHeader({
         <button
           type="button"
           onClick={() => onNavigate('campus', 'individual')}
-          className="px-3 md:px-4 py-1.5 md:py-2 border border-obsidian-rule hover:border-chalk bg-obsidian font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] text-chalk uppercase tabular-nums rounded-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
+          className="min-h-[44px] md:min-h-0 inline-flex items-center px-3 md:px-4 py-1.5 md:py-2 border border-obsidian-rule hover:border-chalk bg-obsidian font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] text-chalk uppercase tabular-nums rounded-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
         >
-          <span className="hidden sm:inline">{tierName} · </span>
-          {elo.toLocaleString()}
-          <span className="sm:hidden"> ELO</span>
+          <span>
+            <span className="hidden sm:inline">{tierName} · </span>
+            {elo.toLocaleString()}
+            <span className="sm:hidden"> ELO</span>
+          </span>
         </button>
       </div>
     </header>

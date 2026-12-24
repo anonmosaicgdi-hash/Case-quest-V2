@@ -6,6 +6,12 @@ import {
   type ShareOutcome,
   type UserState,
 } from '../data/caseData';
+import {
+  assignTwinId,
+  getEffectiveTwinSeed,
+  resolveStageForTwin,
+  type TwinId,
+} from '../utils/numericTwin';
 import { CaseQuestQrCode, PercentileRing } from './Primitives';
 
 interface ShareCardStudioViewProps {
@@ -20,7 +26,9 @@ function drawCardToCanvas(params: {
   width: number;
   height: number;
   outcome: ShareOutcome;
+  caseId: string;
   caseCode: string;
+  twinId: TwinId;
   category: string;
   title: string;
   subtitle: string;
@@ -63,13 +71,10 @@ function drawCardToCanvas(params: {
   ctx.fillStyle = '#8A8F99';
   ctx.font = '500 10px "IBM Plex Mono", monospace';
   ctx.fillText(`CASEQUEST · ${params.caseCode}`, pad, 38);
-  if (!params.isStory) {
-    ctx.textAlign = 'right';
-    ctx.fillText(params.category, params.width - pad, 38);
-    ctx.textAlign = 'left';
-  } else {
-    ctx.fillText(`· ${params.category}`, pad + 135, 38);
-  }
+  ctx.fillStyle = '#F4F3EF';
+  ctx.textAlign = 'right';
+  ctx.fillText(params.twinId, params.width - pad, 38);
+  ctx.textAlign = 'left';
 
   // Headline (wrapped)
   ctx.fillStyle = '#F4F3EF';
@@ -178,7 +183,7 @@ function drawCardToCanvas(params: {
   ctx.fillText('TRY YOUR NUMERIC TWIN →', pad, footY + 38);
   ctx.fillStyle = '#8A8F99';
   ctx.font = '400 10px "IBM Plex Mono", monospace';
-  ctx.fillText('CASEQUEST.IN/DROP-14', pad, footY + 54);
+  ctx.fillText(`CASEQUEST.IN/${params.caseId.toUpperCase()}`, pad, footY + 54);
 
   // QR mini placeholder on canvas
   const qrSize = 44;
@@ -221,7 +226,9 @@ export function ShareCardStudioView({
   const [copiedCaption, setCopiedCaption] = useState(false);
 
   const activeCase = PLAYABLE_CASES[caseId] ?? PLAYABLE_CASES['drop-14'];
-  const stage = activeCase.stages[stageIndex] ?? activeCase.stages[1] ?? activeCase.stages[0];
+  const twinId = assignTwinId(getEffectiveTwinSeed(user), activeCase.id);
+  const rawStage = activeCase.stages[stageIndex] ?? activeCase.stages[1] ?? activeCase.stages[0];
+  const stage = resolveStageForTwin(rawStage, twinId);
   const tierInfo = getTierForElo(user.elo);
   const campusRow = CAMPUS_STANDINGS.find((c) => c.name === user.campus) ?? CAMPUS_STANDINGS[1];
 
@@ -231,9 +238,10 @@ export function ShareCardStudioView({
     ? `CAUGHT BY THE ${stage.trapPct}% TRAP.`
     : `CRACKED THE ${stage.survivedPct}% TRAP.`;
   const ringPercent = isCaught ? stage.harderThanPct : 89;
+  const shareSlug = activeCase.id.toUpperCase();
 
   function handleCopyCaption() {
-    const text = `${headline} (${activeCase.code} · ${activeCase.category})\nOnly ${stage.survivedPct}% survived Stage ${stage.stageNumber}. My standing: ${tierInfo.current.name} · ${user.elo.toLocaleString()} ELO (${user.campus}).\nTry your numeric twin → https://casequest.in/drop-14`;
+    const text = `${headline} (${activeCase.code} · ${twinId} · ${activeCase.category})\nOnly ${stage.survivedPct}% survived Stage ${stage.stageNumber}. My standing: ${tierInfo.current.name} · ${user.elo.toLocaleString()} ELO (${user.campus}).\nTry your numeric twin → https://casequest.in/${activeCase.id}`;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
     }
@@ -246,7 +254,9 @@ export function ShareCardStudioView({
       width: isStory ? 315 : 360,
       height: isStory ? 560 : 450,
       outcome,
+      caseId: activeCase.id,
       caseCode: activeCase.code,
+      twinId,
       category: activeCase.category,
       title: headline,
       subtitle: isStory ? stage.shareSub916 : stage.shareSub45,
@@ -271,7 +281,7 @@ export function ShareCardStudioView({
               <button
                 type="button"
                 onClick={onBack}
-                className="font-mono text-xs font-medium tracking-[0.06em] text-obsidian-secondary hover:text-chalk uppercase cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] md:min-h-0 inline-flex items-center font-mono text-xs font-medium tracking-[0.06em] text-obsidian-secondary hover:text-chalk uppercase cursor-pointer whitespace-nowrap"
               >
                 ← BACK
               </button>
@@ -288,7 +298,7 @@ export function ShareCardStudioView({
             <button
               type="button"
               onClick={handleCopyCaption}
-              className="md:hidden px-3 py-1.5 border border-obsidian-rule font-mono text-[11px] text-chalk uppercase whitespace-nowrap cursor-pointer"
+              className="md:hidden min-h-[44px] inline-flex items-center px-3 py-1.5 border border-obsidian-rule font-mono text-[11px] text-chalk uppercase whitespace-nowrap cursor-pointer"
             >
               {copiedCaption ? 'COPIED ✓' : 'COPY TEXT'}
             </button>
@@ -303,7 +313,7 @@ export function ShareCardStudioView({
               type="button"
               aria-pressed={isCaught}
               onClick={() => setOutcome('caught')}
-              className={`min-h-[40px] px-3 md:px-4 py-2 font-mono text-[11px] md:text-xs tracking-[0.05em] md:tracking-[0.06em] uppercase rounded-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk ${
+              className={`min-h-[44px] px-3 md:px-4 py-2 font-mono text-[11px] md:text-xs tracking-[0.05em] md:tracking-[0.06em] uppercase rounded-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk ${
                 isCaught
                   ? 'font-semibold bg-chalk text-obsidian border border-chalk'
                   : 'font-medium bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk'
@@ -316,7 +326,7 @@ export function ShareCardStudioView({
               type="button"
               aria-pressed={!isCaught}
               onClick={() => setOutcome('cracked')}
-              className={`min-h-[40px] px-3 md:px-4 py-2 font-mono text-[11px] md:text-xs tracking-[0.05em] md:tracking-[0.06em] uppercase rounded-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk ${
+              className={`min-h-[44px] px-3 md:px-4 py-2 font-mono text-[11px] md:text-xs tracking-[0.05em] md:tracking-[0.06em] uppercase rounded-none cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk ${
                 !isCaught
                   ? 'font-semibold bg-chalk text-obsidian border border-chalk'
                   : 'font-medium bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk'
@@ -333,13 +343,13 @@ export function ShareCardStudioView({
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-12 py-8 md:py-12 flex flex-col items-center justify-center gap-10">
         <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-16 w-full">
           {/* 4:5 ARTBOARD (360x450) */}
-          <section aria-label="4:5 WhatsApp feed share card" className="flex flex-col gap-3">
+          <section aria-label="4:5 WhatsApp feed share card" className="w-full max-w-[358px] sm:w-[360px] flex flex-col gap-3">
             <div className="flex items-center justify-between font-mono text-xs text-obsidian-muted uppercase tabular-nums">
               <span>4:5 · WHATSAPP / FEED</span>
               <span>360 × 450 PX</span>
             </div>
 
-            <article className="w-[340px] sm:w-[360px] h-[450px] bg-obsidian border border-obsidian-rule flex flex-col justify-between relative">
+            <article className="w-full max-w-[358px] sm:w-[360px] h-[450px] bg-obsidian border border-obsidian-rule flex flex-col justify-between relative">
               <div
                 className={`w-full h-1 shrink-0 transition-colors duration-200 ${
                   isCaught ? 'bg-vermilion' : 'bg-emerald-obsidian'
@@ -348,11 +358,16 @@ export function ShareCardStudioView({
 
               <div className="p-6 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between font-mono text-xs text-obsidian-muted uppercase tabular-nums mb-3">
-                    <span>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-obsidian-muted uppercase tabular-nums mb-3">
+                    <span className="truncate">
                       CASEQUEST · {activeCase.code}
                     </span>
-                    <span>{activeCase.category}</span>
+                    <span
+                      data-testid="share-45-twin"
+                      className="px-1.5 py-0.5 border border-obsidian-rule text-chalk font-semibold whitespace-nowrap shrink-0"
+                    >
+                      {twinId}
+                    </span>
                   </div>
                   <h1 className="font-display text-[28px] sm:text-[30px] leading-[0.92] tracking-[-0.04em] uppercase text-chalk">
                     {headline}
@@ -397,7 +412,7 @@ export function ShareCardStudioView({
                         ONLY {stage.survivedPct}% SURVIVED STAGE {stage.stageNumber}. TRY YOUR NUMERIC TWIN →
                       </div>
                       <div className="text-[11px] text-obsidian-muted mt-1">
-                        CASEQUEST.IN/DROP-14
+                        CASEQUEST.IN/{shareSlug}
                       </div>
                     </div>
                     <CaseQuestQrCode size={44} />
@@ -409,7 +424,7 @@ export function ShareCardStudioView({
             <button
               type="button"
               onClick={() => handleDownload(false)}
-              className="w-full py-3 border border-obsidian-rule hover:border-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk cursor-pointer transition-colors"
+              className="w-full min-h-[44px] py-3 border border-obsidian-rule hover:border-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk cursor-pointer transition-colors"
             >
               DOWNLOAD 4:5 PNG ↓
             </button>
@@ -431,8 +446,19 @@ export function ShareCardStudioView({
 
               <div className="p-6 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="font-mono text-xs text-obsidian-muted uppercase tabular-nums mb-4">
-                    CASEQUEST · {activeCase.code} · {activeCase.category}
+                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-obsidian-muted uppercase tabular-nums mb-1.5">
+                    <span className="truncate">
+                      CASEQUEST · {activeCase.code}
+                    </span>
+                    <span
+                      data-testid="share-916-twin"
+                      className="px-1.5 py-0.5 border border-obsidian-rule text-chalk font-semibold whitespace-nowrap shrink-0"
+                    >
+                      {twinId}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-obsidian-muted uppercase tracking-[0.06em] mb-3">
+                    {activeCase.category}
                   </div>
                   <h2 className="font-display text-[32px] leading-[0.9] tracking-[-0.04em] uppercase text-chalk">
                     {headline}
@@ -479,7 +505,7 @@ export function ShareCardStudioView({
                       ONLY {stage.survivedPct}% SURVIVED STAGE {stage.stageNumber}. TRY YOUR NUMERIC TWIN →
                     </div>
                     <div className="text-[11px] text-obsidian-muted mt-1">
-                      CASEQUEST.IN/DROP-14
+                      CASEQUEST.IN/{shareSlug}
                     </div>
                   </div>
                   <CaseQuestQrCode size={44} />
@@ -490,7 +516,7 @@ export function ShareCardStudioView({
             <button
               type="button"
               onClick={() => handleDownload(true)}
-              className="w-full py-3 border border-obsidian-rule hover:border-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk cursor-pointer transition-colors"
+              className="w-full min-h-[44px] py-3 border border-obsidian-rule hover:border-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk cursor-pointer transition-colors"
             >
               DOWNLOAD 9:16 PNG ↓
             </button>

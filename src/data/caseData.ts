@@ -1,7 +1,10 @@
+import type { StageTwinOverride } from '../utils/numericTwin';
+
 export type ViewName = 'landing' | 'dashboard' | 'player' | 'campus' | 'share';
 export type DifficultyMode = 'guided' | 'partner';
 export type LeaderboardTab = 'campus' | 'individual';
 export type ShareOutcome = 'caught' | 'cracked';
+export type CaseKind = 'flagship' | 'sharpener' | 'track';
 
 export interface ExhibitRow {
   label: string;
@@ -45,11 +48,14 @@ export interface CaseStage {
   eloGainPartner: number;
   eloMissGuided: number;
   eloMissPartner: number;
+  twinVariants?: Partial<Record<'TWIN-B' | 'TWIN-C', StageTwinOverride>>;
 }
 
 export interface PlayableCase {
   id: string;
   code: string;
+  kind: CaseKind;
+  durationSeconds: number;
   title: string;
   subtitle: string;
   category: string;
@@ -96,7 +102,11 @@ export interface RankTier {
 
 export interface UserState {
   email: string;
+  sessionSeed: string;
   campus: string;
+  dpdpVerified: boolean;
+  ageBand?: '18+' | '17-guardian';
+  guardianEmail?: string;
   elo: number;
   streakDays: number;
   cohortRank: number;
@@ -112,7 +122,9 @@ export interface UserState {
 
 export const INITIAL_USER_STATE: UserState = {
   email: '',
+  sessionSeed: 'cq-session-s04a1',
   campus: 'IIM Indore IPM',
+  dpdpVerified: false,
   elo: 1362,
   streakDays: 9,
   cohortRank: 418,
@@ -231,14 +243,51 @@ export const LANDING_MICRO_CASE = {
   },
 };
 
-export const WEEKLY_RHYTHM = [
-  { day: 'MON', kindDesktop: 'FLAGSHIP', kindMobile: 'FLG', status: 'TODAY' as const },
-  { day: 'TUE', kindDesktop: '2-MIN', kindMobile: '2M', status: 'LOCKED' as const },
-  { day: 'WED', kindDesktop: 'FLAGSHIP', kindMobile: 'FLG', status: 'LOCKED' as const },
-  { day: 'THU', kindDesktop: '2-MIN', kindMobile: '2M', status: 'LOCKED' as const },
-  { day: 'FRI', kindDesktop: 'FLAGSHIP', kindMobile: 'FLG', status: 'LOCKED' as const },
-  { day: 'SAT', kindDesktop: '2-MIN', kindMobile: '2M', status: 'COMPLETED' as const },
-  { day: 'SUN', kindDesktop: '2-MIN', kindMobile: '2M', status: 'COMPLETED' as const },
+export interface WeeklyRhythmItem {
+  day: string;
+  kindDesktop: 'FLAGSHIP' | '2-MIN';
+  kindMobile: 'FLG' | '2M';
+  status: 'TODAY' | 'PLAYABLE' | 'LOCKED' | 'COMPLETED';
+  caseId?: string;
+  stageIndex?: number;
+}
+
+export const WEEKLY_RHYTHM: WeeklyRhythmItem[] = [
+  {
+    day: 'MON',
+    kindDesktop: 'FLAGSHIP',
+    kindMobile: 'FLG',
+    status: 'TODAY',
+    caseId: 'drop-14',
+    stageIndex: 1,
+  },
+  {
+    day: 'TUE',
+    kindDesktop: '2-MIN',
+    kindMobile: '2M',
+    status: 'PLAYABLE',
+    caseId: 'sharpener-tue',
+    stageIndex: 0,
+  },
+  { day: 'WED', kindDesktop: 'FLAGSHIP', kindMobile: 'FLG', status: 'LOCKED' },
+  {
+    day: 'THU',
+    kindDesktop: '2-MIN',
+    kindMobile: '2M',
+    status: 'PLAYABLE',
+    caseId: 'sharpener-thu',
+    stageIndex: 0,
+  },
+  { day: 'FRI', kindDesktop: 'FLAGSHIP', kindMobile: 'FLG', status: 'LOCKED' },
+  {
+    day: 'SAT',
+    kindDesktop: '2-MIN',
+    kindMobile: '2M',
+    status: 'COMPLETED',
+    caseId: 'sharpener-sat',
+    stageIndex: 0,
+  },
+  { day: 'SUN', kindDesktop: '2-MIN', kindMobile: '2M', status: 'LOCKED' },
 ];
 
 export const FOUNDATION_TRACKS: FoundationTrack[] = [
@@ -280,6 +329,8 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
   'drop-14': {
     id: 'drop-14',
     code: 'DROP #14',
+    kind: 'flagship',
+    durationSeconds: 222,
     title: 'Quick-Commerce Dark Store Margin Collapse',
     subtitle: 'Unit economics audit across 18 Bengaluru dark stores after rider payout inflation.',
     category: 'Q-COMMERCE',
@@ -311,8 +362,8 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         trapPct: 54,
         survivedPct: 46,
         harderThanPct: 72,
-        shareSub45: 'Outer Ring ran at 52% break-even density, inflating picker cost to ₹26.8/order.',
-        shareSub916: 'Minimum SLA shift payroll spread over just 790 orders/day drove a 1.8× labour cost spike vs core pods.',
+        shareSub45: 'Outer Ring ran at 53% break-even density, inflating picker cost to ₹26.8/order.',
+        shareSub916: 'Minimum SLA shift payroll spread over just 790 orders/day drove a 1.89× labour cost spike vs core pods.',
         calcPlaceholder: 'Note: ₹3.2L / 30 days = ₹10.7k lease/day',
         marginExample: {
           preview: '790 vs 2,420 ORDERS · COST RATIO',
@@ -324,6 +375,62 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         eloGainPartner: 32,
         eloMissGuided: 4,
         eloMissPartner: -10,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Indiranagar', col2: '2,640', col3: '₹13.4' },
+              { label: 'HSR Layout', col2: '2,350', col3: '₹14.1' },
+              { label: 'Koramangala', col2: '2,490', col3: '₹13.8' },
+              { label: 'Outer Ring (New)', col2: '840', col3: '₹25.6', highlight: true },
+            ],
+            footnote: 'Fixed dark-store lease is ₹3.4L/month across every cluster. Target break-even is 1,600 orders/day.',
+            prompt: 'Before auditing basket mix, why is the Outer Ring cluster burning 1.9× more picker cost per order than core pods?',
+            hint: 'Check fixed picker shift scheduling vs daily order density on an 840-order store.',
+            options: [
+              { key: 'A', text: 'Rider surge incentives spiked during evening rainstorms' },
+              { key: 'B', text: 'Sub-scale utilisation spreads minimum shift payroll over 840 orders' },
+              { key: 'C', text: 'Cold-chain spoilage doubled in high-value BPC aisles' },
+              { key: 'D', text: 'Lease renegotiations added ₹14 per order in core stores' },
+            ],
+            takeaway: 'Every pod requires a baseline picker crew for 10-minute SLAs. At 840 orders/day—just 52.5% of the 1,600 threshold—minimum shift payroll drives unit labour cost up to ₹25.6/order.',
+            shareSub45: 'Outer Ring ran at 52.5% break-even density, inflating picker cost to ₹25.6/order.',
+            shareSub916: 'Minimum SLA shift payroll spread over just 840 orders/day drove a 1.91× labour cost spike vs core pods.',
+            calcPlaceholder: 'Note: ₹3.4L / 30 days = ₹11.3k lease/day',
+            marginExample: {
+              preview: '840 vs 2,640 ORDERS · COST RATIO',
+              result: '1.91×',
+              defaultRate: 0.15,
+              defaultFixedCost: 46,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Indiranagar', col2: '2,280', col3: '₹15.0' },
+              { label: 'HSR Layout', col2: '2,050', col3: '₹15.8' },
+              { label: 'Koramangala', col2: '2,190', col3: '₹15.4' },
+              { label: 'Outer Ring (New)', col2: '720', col3: '₹28.5', highlight: true },
+            ],
+            footnote: 'Fixed dark-store lease is ₹3.0L/month across every cluster. Target break-even is 1,400 orders/day.',
+            prompt: 'Before auditing basket mix, why is the Outer Ring cluster burning 1.9× more picker cost per order than core pods?',
+            hint: 'Check fixed picker shift scheduling vs daily order density on a 720-order store.',
+            options: [
+              { key: 'A', text: 'Rider surge incentives spiked during evening rainstorms' },
+              { key: 'B', text: 'Sub-scale utilisation spreads minimum shift payroll over 720 orders' },
+              { key: 'C', text: 'Cold-chain spoilage doubled in high-value BPC aisles' },
+              { key: 'D', text: 'Lease renegotiations added ₹11 per order in core stores' },
+            ],
+            takeaway: 'Every pod requires a baseline picker crew for 10-minute SLAs. At 720 orders/day—barely half the 1,400 threshold—minimum shift payroll drives unit labour cost up to ₹28.5/order.',
+            shareSub45: 'Outer Ring ran at 51% break-even density, inflating picker cost to ₹28.5/order.',
+            shareSub916: 'Minimum SLA shift payroll spread over just 720 orders/day drove a 1.90× labour cost spike vs core pods.',
+            calcPlaceholder: 'Note: ₹3.0L / 30 days = ₹10.0k lease/day',
+            marginExample: {
+              preview: '720 vs 2,280 ORDERS · COST RATIO',
+              result: '1.90×',
+              defaultRate: 0.14,
+              defaultFixedCost: 38,
+            },
+          },
+        },
       },
       {
         stageNumber: 2,
@@ -347,14 +454,14 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
           { key: 'D', text: 'Late-Night Impulse created unpredictable picker overtime' },
         ],
         correctKey: 'B',
-        takeaway: 'At a 14.5% gross margin, a ₹199 basket generates only ₹28.90 in contribution—₹12.10 short of the ₹41 fixed fulfilment + rider cost. Volume growth shifted into structurally negative orders rather than fixing unit economics.',
+        takeaway: 'At a 14.5% gross margin, a ₹199 basket generates only ₹28.86 in contribution—₹12.14 short of the ₹41 fixed fulfilment + rider cost. Volume growth shifted into structurally negative orders rather than fixing unit economics.',
         cohortTrapStat: "68% OF TODAY'S COHORT MISSED FIXED-COST DILUTION IN ROW 4",
         trapPct: 68,
         survivedPct: 32,
         harderThanPct: 84,
         shareSub45: 'Sub-₹199 baskets yielded ₹28.86 contribution vs ₹41 fixed fulfilment cost.',
         shareSub916: 'Sub-₹199 baskets grew +64% YoY, but 14.5% gross margin leaves −₹12.14 contribution gap per order against ₹41 fixed fulfilment.',
-        calcPlaceholder: 'Note: ₹199 × 14.5% = ₹28.9 vs ₹41',
+        calcPlaceholder: 'Note: ₹199 × 14.5% = ₹28.86 vs ₹41',
         marginExample: {
           preview: '199 × 14.5% = ₹28.86 vs ₹41 · GAP/ORDER',
           result: '−₹12.14',
@@ -365,6 +472,62 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         eloGainPartner: 42,
         eloMissGuided: 6,
         eloMissPartner: -12,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Core Grocery', col2: '+14%', col3: '22.0%' },
+              { label: 'High-Margin BPC', col2: '+21%', col3: '39.4%' },
+              { label: 'Late-Night Impulse', col2: '+11%', col3: '32.5%' },
+              { label: 'Sub-₹219 Basket', col2: '+68%', col3: '15.0%', highlight: true },
+            ],
+            footnote: 'Fixed fulfilment + rider payout: ₹46 / order. Sub-₹219 share rose to 51% of volume.',
+            prompt: 'Blended EBITDA per order dropped ₹16 in Q3 despite double-digit growth across every category. Which driver explains the collapse?',
+            hint: 'Compare gross rupees per order on a ₹219 basket against the ₹46 fixed fulfilment + rider payout.',
+            options: [
+              { key: 'A', text: 'High-Margin BPC growth stalled store turnover' },
+              { key: 'B', text: 'Sub-₹219 basket surge diluted ₹46 fixed cost per order' },
+              { key: 'C', text: 'Core Grocery lost gross margin share to competitors' },
+              { key: 'D', text: 'Late-Night Impulse created unpredictable picker overtime' },
+            ],
+            takeaway: 'At a 15.0% gross margin, a ₹219 basket generates only ₹32.85 in contribution—₹13.15 short of the ₹46 fixed fulfilment + rider cost. Volume growth shifted into structurally negative orders rather than fixing unit economics.',
+            shareSub45: 'Sub-₹219 baskets yielded ₹32.85 contribution vs ₹46 fixed fulfilment cost.',
+            shareSub916: 'Sub-₹219 baskets grew +68% YoY, but 15.0% gross margin leaves −₹13.15 contribution gap per order against ₹46 fixed fulfilment.',
+            calcPlaceholder: 'Note: ₹219 × 15.0% = ₹32.85 vs ₹46',
+            marginExample: {
+              preview: '219 × 15.0% = ₹32.85 vs ₹46 · GAP/ORDER',
+              result: '−₹13.15',
+              defaultRate: 0.15,
+              defaultFixedCost: 46,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Core Grocery', col2: '+10%', col3: '20.8%' },
+              { label: 'High-Margin BPC', col2: '+16%', col3: '37.0%' },
+              { label: 'Late-Night Impulse', col2: '+8%', col3: '30.2%' },
+              { label: 'Sub-₹179 Basket', col2: '+59%', col3: '14.0%', highlight: true },
+            ],
+            footnote: 'Fixed fulfilment + rider payout: ₹38 / order. Sub-₹179 share rose to 46% of volume.',
+            prompt: 'Blended EBITDA per order dropped ₹13 in Q3 despite double-digit growth across every category. Which driver explains the collapse?',
+            hint: 'Compare gross rupees per order on a ₹179 basket against the ₹38 fixed fulfilment + rider payout.',
+            options: [
+              { key: 'A', text: 'High-Margin BPC growth stalled store turnover' },
+              { key: 'B', text: 'Sub-₹179 basket surge diluted ₹38 fixed cost per order' },
+              { key: 'C', text: 'Core Grocery lost gross margin share to competitors' },
+              { key: 'D', text: 'Late-Night Impulse created unpredictable picker overtime' },
+            ],
+            takeaway: 'At a 14.0% gross margin, a ₹179 basket generates only ₹25.06 in contribution—₹12.94 short of the ₹38 fixed fulfilment + rider cost. Volume growth shifted into structurally negative orders rather than fixing unit economics.',
+            shareSub45: 'Sub-₹179 baskets yielded ₹25.06 contribution vs ₹38 fixed fulfilment cost.',
+            shareSub916: 'Sub-₹179 baskets grew +59% YoY, but 14.0% gross margin leaves −₹12.94 contribution gap per order against ₹38 fixed fulfilment.',
+            calcPlaceholder: 'Note: ₹179 × 14.0% = ₹25.06 vs ₹38',
+            marginExample: {
+              preview: '179 × 14.0% = ₹25.06 vs ₹38 · GAP/ORDER',
+              result: '−₹12.94',
+              defaultRate: 0.14,
+              defaultFixedCost: 38,
+            },
+          },
+        },
       },
       {
         stageNumber: 3,
@@ -395,7 +558,7 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         harderThanPct: 68,
         shareSub45: '₹249 bundling recovered +₹18.5/order with only −6% volume attrition.',
         shareSub916: 'Cutting rider pay triggers 35%+ churn; ₹249 free-delivery threshold restores unit economics without breaking 10-min SLA.',
-        calcPlaceholder: 'Note: 0.94 × ₹18.5 = ₹17.4 net lift',
+        calcPlaceholder: 'Note: 0.94 × ₹18.5 = ₹17.39 net lift',
         marginExample: {
           preview: '249 × 14.5% = ₹36.11 vs ₹41 · GAP/ORDER',
           result: '−₹4.89',
@@ -406,12 +569,394 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         eloGainPartner: 50,
         eloMissGuided: 6,
         eloMissPartner: -14,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Flat ₹30 Delivery Fee', col2: '−31%', col3: '+₹10.5' },
+              { label: '₹279 Free-Delivery + Bundle', col2: '−5%', col3: '+₹21.0', highlight: true },
+              { label: 'Cut Rider Payout by 14%', col2: '−22%', col3: '+₹4.8' },
+              { label: 'Close Late-Night Hours', col2: '−10%', col3: '−₹2.4' },
+            ],
+            footnote: 'Pilot run over 4 weeks across 4 Bengaluru pods. Rider churn spikes >35% if payout falls below ₹34/order.',
+            prompt: 'Which action restores contribution margin fastest without breaking the 10-minute delivery SLA?',
+            hint: 'Multiply surviving order volume by EBITDA delta—do not sacrifice rider supply during peak hours.',
+            options: [
+              { key: 'A', text: 'Impose a flat ₹30 delivery fee on every order' },
+              { key: 'B', text: 'Introduce ₹279 free-delivery floor with smart cart bundles' },
+              { key: 'C', text: 'Cut rider payouts by 14% across non-peak slots' },
+              { key: 'D', text: 'Shut dark stores after 11 PM to trim overtime' },
+            ],
+            takeaway: 'Raising the free-delivery floor to ₹279 with impulse bundles lifts gross contribution per order by ₹21.0 while retaining 95% of order volume and keeping rider SLAs intact.',
+            shareSub45: '₹279 bundling recovered +₹21.0/order with only −5% volume attrition.',
+            shareSub916: 'Cutting rider pay triggers 35%+ churn; ₹279 free-delivery threshold restores unit economics without breaking 10-min SLA.',
+            calcPlaceholder: 'Note: 0.95 × ₹21.0 = ₹19.95 net lift',
+            marginExample: {
+              preview: '279 × 15.0% = ₹41.85 vs ₹46 · GAP/ORDER',
+              result: '−₹4.15',
+              defaultRate: 0.15,
+              defaultFixedCost: 46,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Flat ₹20 Delivery Fee', col2: '−25%', col3: '+₹7.8' },
+              { label: '₹229 Free-Delivery + Bundle', col2: '−7%', col3: '+₹16.5', highlight: true },
+              { label: 'Cut Rider Payout by 10%', col2: '−17%', col3: '+₹3.6' },
+              { label: 'Close Late-Night Hours', col2: '−12%', col3: '−₹1.9' },
+            ],
+            footnote: 'Pilot run over 4 weeks across 4 Bengaluru pods. Rider churn spikes >35% if payout falls below ₹29/order.',
+            prompt: 'Which action restores contribution margin fastest without breaking the 10-minute delivery SLA?',
+            hint: 'Multiply surviving order volume by EBITDA delta—do not sacrifice rider supply during peak hours.',
+            options: [
+              { key: 'A', text: 'Impose a flat ₹20 delivery fee on every order' },
+              { key: 'B', text: 'Introduce ₹229 free-delivery floor with smart cart bundles' },
+              { key: 'C', text: 'Cut rider payouts by 10% across non-peak slots' },
+              { key: 'D', text: 'Shut dark stores after 11 PM to trim overtime' },
+            ],
+            takeaway: 'Raising the free-delivery floor to ₹229 with impulse bundles lifts gross contribution per order by ₹16.5 while retaining 93% of order volume and keeping rider SLAs intact.',
+            shareSub45: '₹229 bundling recovered +₹16.5/order with only −7% volume attrition.',
+            shareSub916: 'Cutting rider pay triggers 35%+ churn; ₹229 free-delivery threshold restores unit economics without breaking 10-min SLA.',
+            calcPlaceholder: 'Note: 0.93 × ₹16.5 = ₹15.35 net lift',
+            marginExample: {
+              preview: '229 × 14.0% = ₹32.06 vs ₹38 · GAP/ORDER',
+              result: '−₹5.94',
+              defaultRate: 0.14,
+              defaultFixedCost: 38,
+            },
+          },
+        },
+      },
+    ],
+  },
+  'sharpener-tue': {
+    id: 'sharpener-tue',
+    code: 'SHARPENER #15',
+    kind: 'sharpener',
+    durationSeconds: 120,
+    title: 'D2C Skincare Repeat-Order Illusion',
+    subtitle: '2-minute CAC payback diagnostic across four Bengaluru D2C acquisition channels.',
+    category: 'D2C RETENTION',
+    stages: [
+      {
+        stageNumber: 1,
+        totalStages: 1,
+        stageTag: 'LTV / CAC CHECK',
+        exhibitTitle: 'EXHIBIT 01 · ACQUISITION COHORT QUALITY (Q3)',
+        columns: ['CHANNEL', 'CAC / USER', 'M6 REPEAT %'],
+        rows: [
+          { label: 'Organic Search', col2: '₹280', col3: '46%' },
+          { label: 'Creator Reels', col2: '₹420', col3: '38%' },
+          { label: 'Performance Meta', col2: '₹610', col3: '29%' },
+          { label: 'Flash-Sale Deal', col2: '₹240', col3: '11%', highlight: true },
+        ],
+        footnote: 'Contribution per order is ₹300. Blended M6 repeat dropped 8 pts as Flash-Sale grew to 44% of new buyers.',
+        prompt: 'Flash-Sale campaigns carry the lowest CAC (₹240), yet Q3 payback worsened by 4 months. Which unit-economics leak explains it?',
+        hint: 'Multiply ₹300 contribution by (1 + M6 repeat rate) for Flash-Sale buyers and compare against ₹240 CAC.',
+        options: [
+          { key: 'A', text: 'Organic Search CAC rose above ₹280 after SEO updates' },
+          { key: 'B', text: 'Flash-Sale buyers yield 11% M6 repeat, capping LTV/CAC at 1.39×' },
+          { key: 'C', text: 'Creator Reels audience saturated metro pincodes' },
+          { key: 'D', text: 'Performance Meta CPMs doubled ahead of festive sales' },
+        ],
+        correctKey: 'B',
+        takeaway: 'Low CAC masks retention collapse. With only 11% M6 repeat (1.11 orders), Flash-Sale buyers generate ₹333 in 6-month contribution against ₹240 CAC—barely 1.39× LTV/CAC while dragging blended payback down.',
+        cohortTrapStat: '62% OF COHORT CHASED LOWEST CAC WITHOUT CHECKING M6 REPEAT',
+        trapPct: 62,
+        survivedPct: 38,
+        harderThanPct: 78,
+        shareSub45: 'Flash-Sale CAC looked cheap at ₹240, but 11% M6 repeat capped LTV at ₹333.',
+        shareSub916: 'Flash-Sale grew to 44% of new buyers at ₹240 CAC, yet 11% M6 repeat yielded just 1.39× LTV/CAC vs 3.0× target.',
+        calcPlaceholder: 'Note: ₹300 × 1.11 = ₹333 vs ₹240 CAC',
+        marginExample: {
+          preview: '₹300 × 1.11 ORDERS vs ₹240 CAC · NET',
+          result: '+₹93 (1.39×)',
+          defaultRate: 1.11,
+          defaultFixedCost: 240,
+        },
+        eloGainGuided: 24,
+        eloGainPartner: 30,
+        eloMissGuided: 4,
+        eloMissPartner: -9,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Organic Search', col2: '₹310', col3: '48%' },
+              { label: 'Creator Reels', col2: '₹460', col3: '40%' },
+              { label: 'Performance Meta', col2: '₹650', col3: '31%' },
+              { label: 'Flash-Sale Deal', col2: '₹260', col3: '12%', highlight: true },
+            ],
+            footnote: 'Contribution per order is ₹320. Blended M6 repeat dropped 9 pts as Flash-Sale grew to 47% of new buyers.',
+            prompt: 'Flash-Sale campaigns carry the lowest CAC (₹260), yet Q3 payback worsened by 4 months. Which unit-economics leak explains it?',
+            hint: 'Multiply ₹320 contribution by (1 + M6 repeat rate) for Flash-Sale buyers and compare against ₹260 CAC.',
+            options: [
+              { key: 'A', text: 'Organic Search CAC rose above ₹310 after SEO updates' },
+              { key: 'B', text: 'Flash-Sale buyers yield 12% M6 repeat, capping LTV/CAC at 1.38×' },
+              { key: 'C', text: 'Creator Reels audience saturated metro pincodes' },
+              { key: 'D', text: 'Performance Meta CPMs doubled ahead of festive sales' },
+            ],
+            takeaway: 'Low CAC masks retention collapse. With only 12% M6 repeat (1.12 orders), Flash-Sale buyers generate ₹358.40 in 6-month contribution against ₹260 CAC—barely 1.38× LTV/CAC while dragging blended payback down.',
+            shareSub45: 'Flash-Sale CAC looked cheap at ₹260, but 12% M6 repeat capped LTV at ₹358.40.',
+            shareSub916: 'Flash-Sale grew to 47% of new buyers at ₹260 CAC, yet 12% M6 repeat yielded just 1.38× LTV/CAC vs 3.0× target.',
+            calcPlaceholder: 'Note: ₹320 × 1.12 = ₹358.4 vs ₹260 CAC',
+            marginExample: {
+              preview: '₹320 × 1.12 ORDERS vs ₹260 CAC · NET',
+              result: '+₹98.4 (1.38×)',
+              defaultRate: 1.12,
+              defaultFixedCost: 260,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Organic Search', col2: '₹250', col3: '44%' },
+              { label: 'Creator Reels', col2: '₹390', col3: '36%' },
+              { label: 'Performance Meta', col2: '₹580', col3: '28%' },
+              { label: 'Flash-Sale Deal', col2: '₹220', col3: '10%', highlight: true },
+            ],
+            footnote: 'Contribution per order is ₹280. Blended M6 repeat dropped 7 pts as Flash-Sale grew to 42% of new buyers.',
+            prompt: 'Flash-Sale campaigns carry the lowest CAC (₹220), yet Q3 payback worsened by 4 months. Which unit-economics leak explains it?',
+            hint: 'Multiply ₹280 contribution by (1 + M6 repeat rate) for Flash-Sale buyers and compare against ₹220 CAC.',
+            options: [
+              { key: 'A', text: 'Organic Search CAC rose above ₹250 after SEO updates' },
+              { key: 'B', text: 'Flash-Sale buyers yield 10% M6 repeat, capping LTV/CAC at 1.40×' },
+              { key: 'C', text: 'Creator Reels audience saturated metro pincodes' },
+              { key: 'D', text: 'Performance Meta CPMs doubled ahead of festive sales' },
+            ],
+            takeaway: 'Low CAC masks retention collapse. With only 10% M6 repeat (1.10 orders), Flash-Sale buyers generate ₹308 in 6-month contribution against ₹220 CAC—barely 1.40× LTV/CAC while dragging blended payback down.',
+            shareSub45: 'Flash-Sale CAC looked cheap at ₹220, but 10% M6 repeat capped LTV at ₹308.',
+            shareSub916: 'Flash-Sale grew to 42% of new buyers at ₹220 CAC, yet 10% M6 repeat yielded just 1.40× LTV/CAC vs 3.0× target.',
+            calcPlaceholder: 'Note: ₹280 × 1.10 = ₹308 vs ₹220 CAC',
+            marginExample: {
+              preview: '₹280 × 1.10 ORDERS vs ₹220 CAC · NET',
+              result: '+₹88 (1.40×)',
+              defaultRate: 1.1,
+              defaultFixedCost: 220,
+            },
+          },
+        },
+      },
+    ],
+  },
+  'sharpener-thu': {
+    id: 'sharpener-thu',
+    code: 'SHARPENER #17',
+    kind: 'sharpener',
+    durationSeconds: 120,
+    title: 'UPI Merchant Lending Take-Rate Trap',
+    subtitle: '2-minute credit-spread diagnostic across four small-merchant loan tiers.',
+    category: 'FINTECH SAAS',
+    stages: [
+      {
+        stageNumber: 1,
+        totalStages: 1,
+        stageTag: 'CREDIT SPREAD',
+        exhibitTitle: 'EXHIBIT 01 · MERCHANT LOAN COHORT (Q3)',
+        columns: ['MERCHANT TIER', 'AVG LOAN', '90D DEFAULT'],
+        rows: [
+          { label: 'Pharmacies', col2: '₹1.8L', col3: '1.4%' },
+          { label: 'Kirana Anchors', col2: '₹1.2L', col3: '2.1%' },
+          { label: 'F&B Outlets', col2: '₹2.4L', col3: '3.2%' },
+          { label: 'Micro-Kiosks', col2: '₹0.5L', col3: '6.8%', highlight: true },
+        ],
+        footnote: 'Net interest spread is 5.5% before credit loss across all tiers. Micro-Kiosks grew to 40% of new disbursals.',
+        prompt: 'Gross loan disbursals jumped 42% QoQ, yet portfolio net yield turned negative on new cohorts. What broke the book?',
+        hint: 'Subtract 90-day default % from the 5.5% interest spread in each tier.',
+        options: [
+          { key: 'A', text: 'F&B Outlets demand slowed below ₹2.4L ticket size' },
+          { key: 'B', text: 'Kirana Anchors shifted back to local chit funds' },
+          { key: 'C', text: 'Micro-Kiosk 6.8% default exceeds the 5.5% interest spread' },
+          { key: 'D', text: 'Pharmacies prepaid loans early, cutting interest income' },
+        ],
+        correctKey: 'C',
+        takeaway: 'Disbursal growth masked underwriting decay. At 6.8% default against a 5.5% spread, every ₹50,000 Micro-Kiosk loan loses −1.3% (−₹650) in net credit yield before collections overhead.',
+        cohortTrapStat: '59% OF COHORT MISSED THAT 6.8% DEFAULT EXCEEDS THE 5.5% SPREAD',
+        trapPct: 59,
+        survivedPct: 41,
+        harderThanPct: 75,
+        shareSub45: 'Micro-Kiosk 6.8% default wiped out the 5.5% spread (−₹650 per ₹50k loan).',
+        shareSub916: '40% of new disbursals went to Micro-Kiosks where 6.8% 90-day default turned the 5.5% spread into −1.3% net yield.',
+        calcPlaceholder: 'Note: 5.5% − 6.8% = −1.3% (−₹650 / loan)',
+        marginExample: {
+          preview: '₹50,000 × (5.5% − 6.8%) · NET YIELD',
+          result: '−₹650 (−1.3%)',
+          defaultRate: 0.055,
+          defaultFixedCost: 3400,
+        },
+        eloGainGuided: 24,
+        eloGainPartner: 30,
+        eloMissGuided: 4,
+        eloMissPartner: -9,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Pharmacies', col2: '₹2.0L', col3: '1.3%' },
+              { label: 'Kirana Anchors', col2: '₹1.4L', col3: '2.0%' },
+              { label: 'F&B Outlets', col2: '₹2.6L', col3: '3.0%' },
+              { label: 'Micro-Kiosks', col2: '₹0.6L', col3: '7.4%', highlight: true },
+            ],
+            footnote: 'Net interest spread is 5.8% before credit loss across all tiers. Micro-Kiosks grew to 43% of new disbursals.',
+            prompt: 'Gross loan disbursals jumped 46% QoQ, yet portfolio net yield turned negative on new cohorts. What broke the book?',
+            hint: 'Subtract 90-day default % from the 5.8% interest spread in each tier.',
+            options: [
+              { key: 'A', text: 'F&B Outlets demand slowed below ₹2.6L ticket size' },
+              { key: 'B', text: 'Kirana Anchors shifted back to local chit funds' },
+              { key: 'C', text: 'Micro-Kiosk 7.4% default exceeds the 5.8% interest spread' },
+              { key: 'D', text: 'Pharmacies prepaid loans early, cutting interest income' },
+            ],
+            takeaway: 'Disbursal growth masked underwriting decay. At 7.4% default against a 5.8% spread, every ₹60,000 Micro-Kiosk loan loses −1.6% (−₹960) in net credit yield before collections overhead.',
+            shareSub45: 'Micro-Kiosk 7.4% default wiped out the 5.8% spread (−₹960 per ₹60k loan).',
+            shareSub916: '43% of new disbursals went to Micro-Kiosks where 7.4% 90-day default turned the 5.8% spread into −1.6% net yield.',
+            calcPlaceholder: 'Note: 5.8% − 7.4% = −1.6% (−₹960 / loan)',
+            marginExample: {
+              preview: '₹60,000 × (5.8% − 7.4%) · NET YIELD',
+              result: '−₹960 (−1.6%)',
+              defaultRate: 0.058,
+              defaultFixedCost: 4440,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Pharmacies', col2: '₹1.6L', col3: '1.5%' },
+              { label: 'Kirana Anchors', col2: '₹1.0L', col3: '2.2%' },
+              { label: 'F&B Outlets', col2: '₹2.2L', col3: '3.4%' },
+              { label: 'Micro-Kiosks', col2: '₹0.4L', col3: '6.4%', highlight: true },
+            ],
+            footnote: 'Net interest spread is 5.2% before credit loss across all tiers. Micro-Kiosks grew to 38% of new disbursals.',
+            prompt: 'Gross loan disbursals jumped 39% QoQ, yet portfolio net yield turned negative on new cohorts. What broke the book?',
+            hint: 'Subtract 90-day default % from the 5.2% interest spread in each tier.',
+            options: [
+              { key: 'A', text: 'F&B Outlets demand slowed below ₹2.2L ticket size' },
+              { key: 'B', text: 'Kirana Anchors shifted back to local chit funds' },
+              { key: 'C', text: 'Micro-Kiosk 6.4% default exceeds the 5.2% interest spread' },
+              { key: 'D', text: 'Pharmacies prepaid loans early, cutting interest income' },
+            ],
+            takeaway: 'Disbursal growth masked underwriting decay. At 6.4% default against a 5.2% spread, every ₹40,000 Micro-Kiosk loan loses −1.2% (−₹480) in net credit yield before collections overhead.',
+            shareSub45: 'Micro-Kiosk 6.4% default wiped out the 5.2% spread (−₹480 per ₹40k loan).',
+            shareSub916: '38% of new disbursals went to Micro-Kiosks where 6.4% 90-day default turned the 5.2% spread into −1.2% net yield.',
+            calcPlaceholder: 'Note: 5.2% − 6.4% = −1.2% (−₹480 / loan)',
+            marginExample: {
+              preview: '₹40,000 × (5.2% − 6.4%) · NET YIELD',
+              result: '−₹480 (−1.2%)',
+              defaultRate: 0.052,
+              defaultFixedCost: 2560,
+            },
+          },
+        },
+      },
+    ],
+  },
+  'sharpener-sat': {
+    id: 'sharpener-sat',
+    code: 'SHARPENER #19',
+    kind: 'sharpener',
+    durationSeconds: 120,
+    title: 'Low-Cost Airline Ancillary Yield Leak',
+    subtitle: '2-minute RASK vs CASK route profitability audit across domestic narrow-body bands.',
+    category: 'AVIATION OPS',
+    stages: [
+      {
+        stageNumber: 1,
+        totalStages: 1,
+        stageTag: 'YIELD VS CASK',
+        exhibitTitle: 'EXHIBIT 01 · ROUTE BAND ECONOMICS (Q2)',
+        columns: ['ROUTE BAND', 'LOAD FACTOR', 'YIELD / ASK'],
+        rows: [
+          { label: 'Metro Trunk', col2: '88%', col3: '₹4.80' },
+          { label: 'Tier-2 Business', col2: '82%', col3: '₹5.10' },
+          { label: 'Weekend Leisure', col2: '91%', col3: '₹4.65' },
+          { label: 'Red-Eye Regional', col2: '94%', col3: '₹3.55', highlight: true },
+        ],
+        footnote: 'Cost per ASK (CASK) is ₹4.10 fleet-wide. Airline shifted 30% of new narrow-body capacity into Red-Eye Regional.',
+        prompt: 'Network load factor hit a record 89% in Q2, yet operating margin compressed by 210 bps. Where is the cash leak?',
+        hint: 'Compare Yield / ASK against the ₹4.10 CASK floor—full cabins can still burn cash.',
+        options: [
+          { key: 'A', text: 'Red-Eye Regional flies 94% full below ₹4.10 CASK (₹3.55 yield)' },
+          { key: 'B', text: 'Tier-2 Business load factor lagged at 82%' },
+          { key: 'C', text: 'Metro Trunk slots raised airport parking charges' },
+          { key: 'D', text: 'Weekend Leisure flyers skipped paid baggage add-ons' },
+        ],
+        correctKey: 'A',
+        takeaway: 'Load factor is a vanity metric when fares sit below CASK. Red-Eye Regional ran 94% full but yielded ₹3.55/ASK against ₹4.10 CASK—losing −₹0.55 on every seat-kilometre flown.',
+        cohortTrapStat: '65% OF COHORT FLAGGED 82% LOAD FACTOR OVER BELOW-CASK YIELD',
+        trapPct: 65,
+        survivedPct: 35,
+        harderThanPct: 82,
+        shareSub45: 'Red-Eye Regional flew 94% full at ₹3.55/ASK vs ₹4.10 CASK (−₹0.55 loss).',
+        shareSub916: 'Shifting 30% capacity into Red-Eye Regional boosted load factor to 94% while burning −₹0.55/ASK below fleet CASK.',
+        calcPlaceholder: 'Note: ₹3.55 − ₹4.10 = −₹0.55 / ASK',
+        marginExample: {
+          preview: '₹3.55 YIELD vs ₹4.10 CASK · SPREAD',
+          result: '−₹0.55 / ASK',
+          defaultRate: 1,
+          defaultFixedCost: 4.1,
+        },
+        eloGainGuided: 24,
+        eloGainPartner: 30,
+        eloMissGuided: 4,
+        eloMissPartner: -9,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Metro Trunk', col2: '89%', col3: '₹4.95' },
+              { label: 'Tier-2 Business', col2: '83%', col3: '₹5.25' },
+              { label: 'Weekend Leisure', col2: '92%', col3: '₹4.80' },
+              { label: 'Red-Eye Regional', col2: '95%', col3: '₹3.70', highlight: true },
+            ],
+            footnote: 'Cost per ASK (CASK) is ₹4.30 fleet-wide. Airline shifted 33% of new narrow-body capacity into Red-Eye Regional.',
+            prompt: 'Network load factor hit a record 90% in Q2, yet operating margin compressed by 240 bps. Where is the cash leak?',
+            hint: 'Compare Yield / ASK against the ₹4.30 CASK floor—full cabins can still burn cash.',
+            options: [
+              { key: 'A', text: 'Red-Eye Regional flies 95% full below ₹4.30 CASK (₹3.70 yield)' },
+              { key: 'B', text: 'Tier-2 Business load factor lagged at 83%' },
+              { key: 'C', text: 'Metro Trunk slots raised airport parking charges' },
+              { key: 'D', text: 'Weekend Leisure flyers skipped paid baggage add-ons' },
+            ],
+            takeaway: 'Load factor is a vanity metric when fares sit below CASK. Red-Eye Regional ran 95% full but yielded ₹3.70/ASK against ₹4.30 CASK—losing −₹0.60 on every seat-kilometre flown.',
+            shareSub45: 'Red-Eye Regional flew 95% full at ₹3.70/ASK vs ₹4.30 CASK (−₹0.60 loss).',
+            shareSub916: 'Shifting 33% capacity into Red-Eye Regional boosted load factor to 95% while burning −₹0.60/ASK below fleet CASK.',
+            calcPlaceholder: 'Note: ₹3.70 − ₹4.30 = −₹0.60 / ASK',
+            marginExample: {
+              preview: '₹3.70 YIELD vs ₹4.30 CASK · SPREAD',
+              result: '−₹0.60 / ASK',
+              defaultRate: 1,
+              defaultFixedCost: 4.3,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Metro Trunk', col2: '86%', col3: '₹4.60' },
+              { label: 'Tier-2 Business', col2: '80%', col3: '₹4.90' },
+              { label: 'Weekend Leisure', col2: '90%', col3: '₹4.50' },
+              { label: 'Red-Eye Regional', col2: '93%', col3: '₹3.40', highlight: true },
+            ],
+            footnote: 'Cost per ASK (CASK) is ₹3.95 fleet-wide. Airline shifted 28% of new narrow-body capacity into Red-Eye Regional.',
+            prompt: 'Network load factor hit a record 88% in Q2, yet operating margin compressed by 190 bps. Where is the cash leak?',
+            hint: 'Compare Yield / ASK against the ₹3.95 CASK floor—full cabins can still burn cash.',
+            options: [
+              { key: 'A', text: 'Red-Eye Regional flies 93% full below ₹3.95 CASK (₹3.40 yield)' },
+              { key: 'B', text: 'Tier-2 Business load factor lagged at 80%' },
+              { key: 'C', text: 'Metro Trunk slots raised airport parking charges' },
+              { key: 'D', text: 'Weekend Leisure flyers skipped paid baggage add-ons' },
+            ],
+            takeaway: 'Load factor is a vanity metric when fares sit below CASK. Red-Eye Regional ran 93% full but yielded ₹3.40/ASK against ₹3.95 CASK—losing −₹0.55 on every seat-kilometre flown.',
+            shareSub45: 'Red-Eye Regional flew 93% full at ₹3.40/ASK vs ₹3.95 CASK (−₹0.55 loss).',
+            shareSub916: 'Shifting 28% capacity into Red-Eye Regional boosted load factor to 93% while burning −₹0.55/ASK below fleet CASK.',
+            calcPlaceholder: 'Note: ₹3.40 − ₹3.95 = −₹0.55 / ASK',
+            marginExample: {
+              preview: '₹3.40 YIELD vs ₹3.95 CASK · SPREAD',
+              result: '−₹0.55 / ASK',
+              defaultRate: 1,
+              defaultFixedCost: 3.95,
+            },
+          },
+        },
       },
     ],
   },
   'track-market-entry': {
     id: 'track-market-entry',
     code: 'TRACK 02',
+    kind: 'track',
+    durationSeconds: 222,
     title: 'EV Two-Wheeler Fleet Entry in Tier-2 Cities',
     subtitle: 'Evaluating payback period across Jaipur, Indore, and Surat delivery fleets.',
     category: 'MARKET ENTRY',
@@ -449,19 +994,77 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         marginExample: {
           preview: '4 × ₹18L CAPEX vs ₹150L BUDGET',
           result: '+₹78L LEFT',
-          defaultRate: 0.145,
-          defaultFixedCost: 41,
+          defaultRate: 18,
+          defaultFixedCost: 150,
         },
         eloGainGuided: 28,
         eloGainPartner: 35,
         eloMissGuided: 4,
         eloMissPartner: -10,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Jaipur', col2: '79%', col3: '15 stations' },
+              { label: 'Indore', col2: '86%', col3: '5 stations', highlight: true },
+              { label: 'Surat', col2: '72%', col3: '20 stations' },
+              { label: 'Nagpur', col2: '68%', col3: '23 stations' },
+            ],
+            footnote: 'Each swap station requires ₹20L CapEx. Break-even fleet size per city is 260 active scooters.',
+            prompt: 'With ₹1.8 Cr initial infrastructure budget, which city minimizes time to EBITDA break-even?',
+            hint: 'Multiply swap infra gap by ₹20L and check against your ₹1.8 Cr budget.',
+            options: [
+              { key: 'A', text: 'Jaipur — largest addressable tourist demand' },
+              { key: 'B', text: 'Indore — only ₹1.0 Cr CapEx gap and highest utilisation' },
+              { key: 'C', text: 'Surat — fastest industrial textile freight' },
+              { key: 'D', text: 'Split ₹1.8 Cr evenly across all four cities' },
+            ],
+            takeaway: 'Indore requires only 5 × ₹20L = ₹100L (₹1.0 Cr) to close its swap gap, keeping ₹80L in reserve for fleet density while entering at 86% utilisation.',
+            shareSub45: 'Indore clears swap infra gap at ₹1.0 Cr vs Jaipur ₹3.0 Cr.',
+            shareSub916: 'Capital-constrained market entry rewards closing density gaps first; Indore fits inside the ₹1.8 Cr CapEx envelope with 86% utilisation.',
+            calcPlaceholder: 'Note: 5 × ₹20L = ₹100L vs ₹180L budget',
+            marginExample: {
+              preview: '5 × ₹20L CAPEX vs ₹180L BUDGET',
+              result: '+₹80L LEFT',
+              defaultRate: 20,
+              defaultFixedCost: 180,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Jaipur', col2: '76%', col3: '13 stations' },
+              { label: 'Indore', col2: '83%', col3: '3 stations', highlight: true },
+              { label: 'Surat', col2: '70%', col3: '17 stations' },
+              { label: 'Nagpur', col2: '64%', col3: '21 stations' },
+            ],
+            footnote: 'Each swap station requires ₹22L CapEx. Break-even fleet size per city is 220 active scooters.',
+            prompt: 'With ₹1.4 Cr initial infrastructure budget, which city minimizes time to EBITDA break-even?',
+            hint: 'Multiply swap infra gap by ₹22L and check against your ₹1.4 Cr budget.',
+            options: [
+              { key: 'A', text: 'Jaipur — largest addressable tourist demand' },
+              { key: 'B', text: 'Indore — only ₹66L CapEx gap and highest utilisation' },
+              { key: 'C', text: 'Surat — fastest industrial textile freight' },
+              { key: 'D', text: 'Split ₹1.4 Cr evenly across all four cities' },
+            ],
+            takeaway: 'Indore requires only 3 × ₹22L = ₹66L to close its swap gap, keeping ₹74L in reserve for fleet density while entering at 83% utilisation.',
+            shareSub45: 'Indore clears swap infra gap at ₹66L vs Jaipur ₹2.86 Cr.',
+            shareSub916: 'Capital-constrained market entry rewards closing density gaps first; Indore fits inside the ₹1.4 Cr CapEx envelope with 83% utilisation.',
+            calcPlaceholder: 'Note: 3 × ₹22L = ₹66L vs ₹140L budget',
+            marginExample: {
+              preview: '3 × ₹22L CAPEX vs ₹140L BUDGET',
+              result: '+₹74L LEFT',
+              defaultRate: 22,
+              defaultFixedCost: 140,
+            },
+          },
+        },
       },
     ],
   },
   'track-guesstimates': {
     id: 'track-guesstimates',
     code: 'TRACK 03',
+    kind: 'track',
+    durationSeconds: 222,
     title: 'UPI Soundbox Replacement Market Sizing',
     subtitle: 'Top-down vs bottom-up annual recurring revenue estimate for India Tier-1.',
     category: 'GUESSTIMATE',
@@ -506,12 +1109,70 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         eloGainPartner: 33,
         eloMissGuided: 4,
         eloMissPartner: -10,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Tier-1 Active Merchants', col2: '14M', col3: '—' },
+              { label: 'Audio-Device Eligible', col2: '50%', col3: '—' },
+              { label: 'Active Subscription', col2: '60%', col3: '20%', highlight: true },
+              { label: 'ARPU / Month', col2: '₹110', col3: '₹1,320/yr' },
+            ],
+            footnote: 'Replacement demand counts ONLY annual churned devices requiring hardware swaps or re-activation.',
+            prompt: 'What is the annual hardware replacement revenue pool (at ₹650 unit cost) for Tier-1 merchants?',
+            hint: '14M × 50% × 60% = active installed base. Then apply 20% churn and ₹650 unit value.',
+            options: [
+              { key: 'A', text: '₹182 Cr — using 14M total merchant base' },
+              { key: 'B', text: '₹54.6 Cr — 840K churned units × ₹650' },
+              { key: 'C', text: '₹554.4 Cr — full annual subscription ARR' },
+              { key: 'D', text: '₹273.0 Cr — total installed base × ₹650' },
+            ],
+            takeaway: 'Installed base is 14M × 0.50 × 0.60 = 4.20M devices. At 20% annual churn, 840K devices need replacement × ₹650 = ₹54.6 Cr.',
+            shareSub45: '840K churned devices × ₹650 = ₹54.6 Cr replacement pool.',
+            shareSub916: 'Always separate total ARR (₹554.4 Cr) from annual churn replacement hardware (₹54.6 Cr).',
+            calcPlaceholder: 'Note: 14M × 0.50 × 0.60 × 0.20 = 0.84M',
+            marginExample: {
+              preview: '4.20M × 20% × ₹650',
+              result: '₹54.6 Cr',
+              defaultRate: 0.2,
+              defaultFixedCost: 650,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Tier-1 Active Merchants', col2: '10M', col3: '—' },
+              { label: 'Audio-Device Eligible', col2: '40%', col3: '—' },
+              { label: 'Active Subscription', col2: '60%', col3: '30%', highlight: true },
+              { label: 'ARPU / Month', col2: '₹95', col3: '₹1,140/yr' },
+            ],
+            footnote: 'Replacement demand counts ONLY annual churned devices requiring hardware swaps or re-activation.',
+            prompt: 'What is the annual hardware replacement revenue pool (at ₹550 unit cost) for Tier-1 merchants?',
+            hint: '10M × 40% × 60% = active installed base. Then apply 30% churn and ₹550 unit value.',
+            options: [
+              { key: 'A', text: '₹165 Cr — using 10M total merchant base' },
+              { key: 'B', text: '₹39.6 Cr — 720K churned units × ₹550' },
+              { key: 'C', text: '₹273.6 Cr — full annual subscription ARR' },
+              { key: 'D', text: '₹132.0 Cr — total installed base × ₹550' },
+            ],
+            takeaway: 'Installed base is 10M × 0.40 × 0.60 = 2.40M devices. At 30% annual churn, 720K devices need replacement × ₹550 = ₹39.6 Cr.',
+            shareSub45: '720K churned devices × ₹550 = ₹39.6 Cr replacement pool.',
+            shareSub916: 'Always separate total ARR (₹273.6 Cr) from annual churn replacement hardware (₹39.6 Cr).',
+            calcPlaceholder: 'Note: 10M × 0.40 × 0.60 × 0.30 = 0.72M',
+            marginExample: {
+              preview: '2.40M × 30% × ₹550',
+              result: '₹39.6 Cr',
+              defaultRate: 0.3,
+              defaultFixedCost: 550,
+            },
+          },
+        },
       },
     ],
   },
   'track-pricing': {
     id: 'track-pricing',
     code: 'TRACK 04',
+    kind: 'track',
+    durationSeconds: 222,
     title: 'EdTech Live Cohort Bundling & Price Floor',
     subtitle: 'Separating willingness-to-pay across CAT aspirants vs final-year undergrads.',
     category: 'PRICING',
@@ -545,7 +1206,7 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         harderThanPct: 81,
         shareSub45: 'Two-tier pricing delivered ₹10.20L profit vs ₹5.12L flat bundle.',
         shareSub916: 'Single flat pricing leaves 60% of high-intent UG leads behind. Tiering captures both segments near exact WTP.',
-        calcPlaceholder: 'Note: 40×16.8k + 60×5.8k = ₹10.2L',
+        calcPlaceholder: 'Note: 40×16.8k + 60×5.8k = ₹10.20L',
         marginExample: {
           preview: '40×16,800 + 60×5,800 PROFIT',
           result: '₹10.20L',
@@ -556,6 +1217,62 @@ export const PLAYABLE_CASES: Record<string, PlayableCase> = {
         eloGainPartner: 40,
         eloMissGuided: 5,
         eloMissPartner: -11,
+        twinVariants: {
+          'TWIN-B': {
+            rows: [
+              { label: 'Working Pros (40%)', col2: '₹20,000', col3: '₹5,000' },
+              { label: 'Final-Yr UG (60%)', col2: '₹10,000', col3: '₹6,500', highlight: true },
+              { label: 'Marginal Cost / User', col2: '₹1,500', col3: '₹300' },
+              { label: 'Current Flat Bundle', col2: '₹15,000', col3: '—' },
+            ],
+            footnote: 'Per 100 prospects, current flat ₹15,000 bundle converts ONLY Working Pros (40 sales).',
+            prompt: 'What tier structure maximizes gross profit per 100 prospects?',
+            hint: 'Calculate profit for unbundling vs keeping a single ₹15,000 price.',
+            options: [
+              { key: 'A', text: 'Keep flat ₹15,000 bundle (₹5.40L profit)' },
+              { key: 'B', text: 'Drop flat bundle to ₹10,000 for 100% conversion (₹8.50L)' },
+              { key: 'C', text: 'Tier: ₹20,000 Live+Mocks & ₹6,500 Mocks Only (₹11.12L)' },
+              { key: 'D', text: 'Offer only Mocks at ₹5,000 to maximize volume' },
+            ],
+            takeaway: 'Price discrimination beats flat pricing: 40 × (₹20k − ₹1.5k) = ₹7.40L plus 60 × (₹6.5k − ₹0.3k) = ₹3.72L → ₹11.12L gross profit per 100 leads.',
+            shareSub45: 'Two-tier pricing delivered ₹11.12L profit vs ₹5.40L flat bundle.',
+            shareSub916: 'Single flat pricing leaves 60% of high-intent UG leads behind. Tiering captures both segments near exact WTP.',
+            calcPlaceholder: 'Note: 40×18.5k + 60×6.2k = ₹11.12L',
+            marginExample: {
+              preview: '40×18,500 + 60×6,200 PROFIT',
+              result: '₹11.12L',
+              defaultRate: 0.4,
+              defaultFixedCost: 1500,
+            },
+          },
+          'TWIN-C': {
+            rows: [
+              { label: 'Working Pros (40%)', col2: '₹16,000', col3: '₹4,000' },
+              { label: 'Final-Yr UG (60%)', col2: '₹8,500', col3: '₹5,500', highlight: true },
+              { label: 'Marginal Cost / User', col2: '₹1,000', col3: '₹200' },
+              { label: 'Current Flat Bundle', col2: '₹12,500', col3: '—' },
+            ],
+            footnote: 'Per 100 prospects, current flat ₹12,500 bundle converts ONLY Working Pros (40 sales).',
+            prompt: 'What tier structure maximizes gross profit per 100 prospects?',
+            hint: 'Calculate profit for unbundling vs keeping a single ₹12,500 price.',
+            options: [
+              { key: 'A', text: 'Keep flat ₹12,500 bundle (₹4.60L profit)' },
+              { key: 'B', text: 'Drop flat bundle to ₹8,500 for 100% conversion (₹7.50L)' },
+              { key: 'C', text: 'Tier: ₹16,000 Live+Mocks & ₹5,500 Mocks Only (₹9.18L)' },
+              { key: 'D', text: 'Offer only Mocks at ₹4,000 to maximize volume' },
+            ],
+            takeaway: 'Price discrimination beats flat pricing: 40 × (₹16k − ₹1.0k) = ₹6.00L plus 60 × (₹5.5k − ₹0.2k) = ₹3.18L → ₹9.18L gross profit per 100 leads.',
+            shareSub45: 'Two-tier pricing delivered ₹9.18L profit vs ₹4.60L flat bundle.',
+            shareSub916: 'Single flat pricing leaves 60% of high-intent UG leads behind. Tiering captures both segments near exact WTP.',
+            calcPlaceholder: 'Note: 40×15.0k + 60×5.3k = ₹9.18L',
+            marginExample: {
+              preview: '40×15,000 + 60×5,300 PROFIT',
+              result: '₹9.18L',
+              defaultRate: 0.4,
+              defaultFixedCost: 1000,
+            },
+          },
+        },
       },
     ],
   },

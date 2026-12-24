@@ -4,15 +4,25 @@ import {
   RANK_LADDER,
   getPercentileForElo,
   getTierForElo,
+  mapEmailToCampus,
   type UserState,
   type ViewName,
 } from '../data/caseData';
+import {
+  validateCampusEmail,
+  validateDpdpSubmission,
+  type AgeBand,
+} from '../utils/validation';
 import { PercentileRing, RollText } from './Primitives';
 
 interface LandingViewProps {
   user: UserState;
   onNavigate: (view: ViewName, target?: string) => void;
-  onVerifyEmail: (email: string) => void;
+  onCompleteGate: (params: {
+    email: string;
+    ageBand: AgeBand;
+    guardianEmail?: string;
+  }) => void;
 }
 
 const CAMPUSES_MARQUEE =
@@ -20,11 +30,16 @@ const CAMPUSES_MARQUEE =
 const TRACKS_MARQUEE =
   'PROFITABILITY · MARKET ENTRY · PRICING · UNIT ECONOMICS · GUESSTIMATES ·';
 
-export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProps) {
+export function LandingView({ user, onNavigate, onCompleteGate }: LandingViewProps) {
   const [selectedChoice, setSelectedChoice] = useState<'A' | 'B' | 'C' | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [emailInput, setEmailInput] = useState(user.email);
-  const [verifyMessage, setVerifyMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
+  const [guardianEmail, setGuardianEmail] = useState('');
+  const [guardianConsented, setGuardianConsented] = useState(false);
+  const [dpdpError, setDpdpError] = useState<string | null>(null);
   const [dpdpOpen, setDpdpOpen] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
@@ -43,24 +58,37 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
     }
   }
 
-  function handleVerifySubmit(e: React.FormEvent) {
+  function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const val = emailInput.trim();
-    if (!val || !val.includes('@') || !val.includes('.')) {
-      setVerifyMessage({
-        text: 'ENTER A VALID .AC.IN OR .EDU INSTITUTIONAL EMAIL.',
-        isError: true,
-      });
+    const result = validateCampusEmail(emailInput);
+    if (!result.valid) {
+      setEmailError(result.error ?? 'Enter a valid .ac.in or .edu email address.');
       return;
     }
-    setVerifyMessage({
-      text: `VERIFICATION LINK DISPATCHED TO ${val.toUpperCase()} · ENTERING ARENA.`,
-      isError: false,
+    setEmailError(null);
+    setVerifiedEmail(result.normalizedEmail);
+    setDpdpError(null);
+  }
+
+  function handleDpdpConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!verifiedEmail) return;
+    const result = validateDpdpSubmission({
+      studentEmail: verifiedEmail,
+      ageBand,
+      guardianEmail,
+      guardianConsented,
     });
-    onVerifyEmail(val);
-    window.setTimeout(() => {
-      onNavigate('dashboard', 'today-drop');
-    }, 650);
+    if (!result.valid) {
+      setDpdpError(result.error ?? 'Please complete the DPDP age-assurance confirmation.');
+      return;
+    }
+    setDpdpError(null);
+    onCompleteGate({
+      email: verifiedEmail,
+      ageBand: ageBand as AgeBand,
+      guardianEmail: ageBand === '17-guardian' ? guardianEmail.trim().toLowerCase() : undefined,
+    });
   }
 
   return (
@@ -74,7 +102,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="font-display text-base md:text-xl tracking-[-0.04em] text-chalk uppercase whitespace-nowrap shrink-0"
+            className="min-h-[44px] md:min-h-0 inline-flex items-center font-display text-base md:text-xl tracking-[-0.04em] text-chalk uppercase whitespace-nowrap shrink-0"
           >
             CASEQUEST
           </a>
@@ -114,7 +142,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
             <button
               type="button"
               onClick={() => scrollToSection('arena-entry')}
-              className="roll-link px-3 md:px-5 py-2 md:py-2.5 border border-chalk text-chalk hover:bg-chalk hover:text-obsidian font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] uppercase rounded-none transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+              className="roll-link min-h-[44px] md:min-h-0 px-3 md:px-5 py-2 md:py-2.5 border border-chalk text-chalk hover:bg-chalk hover:text-obsidian font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] uppercase rounded-none transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="hidden md:inline-flex items-center gap-2">
                 <RollText label=".AC.IN LOGIN" arrow="→" />
@@ -127,7 +155,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden px-3 py-2 border border-obsidian-rule text-obsidian-secondary font-mono text-[11px] tracking-[0.06em] uppercase rounded-none cursor-pointer"
+              className="md:hidden min-h-[44px] px-3 py-2 border border-obsidian-rule text-obsidian-secondary font-mono text-[11px] tracking-[0.06em] uppercase rounded-none cursor-pointer inline-flex items-center"
             >
               {mobileMenuOpen ? 'CLOSE' : 'MENU'}
             </button>
@@ -147,14 +175,14 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
                 setMobileMenuOpen(false);
                 onNavigate('dashboard', 'today-drop');
               }}
-              className="w-full text-left block px-4 py-3.5 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
+              className="w-full min-h-[44px] text-left flex items-center px-4 py-3 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
             >
               TODAY →
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
-              className="w-full text-left block px-4 py-3.5 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
+              className="w-full min-h-[44px] text-left flex items-center px-4 py-3 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
             >
               TRACKS →
             </button>
@@ -164,14 +192,14 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
                 setMobileMenuOpen(false);
                 onNavigate('campus');
               }}
-              className="w-full text-left block px-4 py-3.5 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
+              className="w-full min-h-[44px] text-left flex items-center px-4 py-3 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
             >
               CAMPUS →
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('rank-ladder')}
-              className="w-full text-left block px-4 py-3.5 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
+              className="w-full min-h-[44px] text-left flex items-center px-4 py-3 font-mono text-xs tracking-[0.08em] text-chalk uppercase cursor-pointer"
             >
               RANKS →
             </button>
@@ -325,7 +353,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
                     <button
                       type="button"
                       onClick={() => onNavigate('player', 'drop-14')}
-                      className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-chalk hover:text-emerald-obsidian cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-chalk hover:text-emerald-obsidian cursor-pointer"
                     >
                       OPEN FULL CASE →
                     </button>
@@ -348,7 +376,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
             <button
               type="button"
               onClick={() => onNavigate('campus')}
-              className="roll-link self-start sm:self-auto font-mono text-xs font-semibold tracking-[0.06em] text-obsidian-secondary hover:text-chalk uppercase cursor-pointer"
+              className="roll-link min-h-[44px] self-start sm:self-auto font-mono text-xs font-semibold tracking-[0.06em] text-obsidian-secondary hover:text-chalk uppercase cursor-pointer"
             >
               <RollText label="VIEW STANDINGS" arrow="→" />
             </button>
@@ -663,46 +691,206 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
             </div>
           </div>
 
-          {/* Bold Full-Bleed Footer CTA */}
+          {/* Bold Full-Bleed Footer CTA + Strict .ac.in/.edu & DPDP Gate */}
           <footer id="arena-entry" className="w-full bg-obsidian">
             <div className="max-w-[1440px] mx-auto px-4 md:px-12 pt-12 md:pt-20 pb-12 md:pb-16">
               <h2 className="font-display uppercase tracking-[-0.04em] leading-[0.9] text-[34px] md:text-[64px] text-chalk max-w-[20ch] mb-6 md:mb-10">
                 READY FOR YOUR NEXT CASE? ENTER THE ARENA →
               </h2>
 
-              <form
-                onSubmit={handleVerifySubmit}
-                className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-0 max-w-[680px] mb-5 md:mb-6"
-                noValidate
-              >
-                <label htmlFor="campus-email" className="sr-only">
-                  Institutional email address
-                </label>
-                <input
-                  ref={emailRef}
-                  id="campus-email"
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="you@iimidr.ac.in or .edu"
-                  className="flex-1 bg-obsidian border border-obsidian-rule text-chalk placeholder:text-obsidian-muted px-4 md:px-5 py-3.5 md:py-4 font-mono text-xs md:text-sm rounded-none focus:outline-none focus:border-chalk focus-visible:ring-2 focus-visible:ring-chalk"
-                />
-                <button
-                  type="submit"
-                  className="roll-link w-full sm:w-auto min-h-[48px] bg-chalk text-obsidian px-4 md:px-7 py-3.5 md:py-4 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150 shrink-0 cursor-pointer whitespace-nowrap"
+              {!verifiedEmail ? (
+                <form
+                  onSubmit={handleEmailSubmit}
+                  className="flex flex-col sm:flex-row sm:items-stretch gap-3 sm:gap-0 max-w-[680px] mb-4"
+                  noValidate
                 >
-                  <RollText label="VERIFY & ENTER" arrow="→" />
-                </button>
-              </form>
+                  <label htmlFor="campus-email" className="sr-only">
+                    Institutional email address
+                  </label>
+                  <input
+                    ref={emailRef}
+                    id="campus-email"
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => {
+                      setEmailInput(e.target.value);
+                      if (emailError) setEmailError(null);
+                    }}
+                    placeholder="you@iimidr.ac.in or .edu"
+                    aria-invalid={Boolean(emailError)}
+                    aria-describedby={emailError ? 'campus-email-error' : undefined}
+                    className={`flex-1 min-h-[48px] bg-obsidian border text-chalk placeholder:text-obsidian-muted px-4 md:px-5 py-3.5 md:py-4 font-mono text-xs md:text-sm rounded-none focus:outline-none focus:border-chalk focus-visible:ring-2 focus-visible:ring-chalk ${
+                      emailError ? 'border-vermilion' : 'border-obsidian-rule'
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    className="roll-link w-full sm:w-auto min-h-[48px] bg-chalk text-obsidian px-4 md:px-7 py-3.5 md:py-4 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150 shrink-0 cursor-pointer whitespace-nowrap"
+                  >
+                    <RollText label="VERIFY & ENTER" arrow="→" />
+                  </button>
+                </form>
+              ) : (
+                <form
+                  onSubmit={handleDpdpConfirm}
+                  data-testid="dpdp-gate-form"
+                  className="max-w-[680px] border border-obsidian-rule bg-obsidian-surface mb-6"
+                  noValidate
+                >
+                  <div className="px-4 md:px-5 py-3.5 border-b border-obsidian-rule flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-mono text-[11px] md:text-xs tabular-nums">
+                      <span className="w-1.5 h-1.5 bg-emerald-obsidian inline-block shrink-0" aria-hidden="true" />
+                      <span className="text-emerald-obsidian font-semibold uppercase tracking-[0.05em]">
+                        STEP 2 / 2 · DPDP AGE-ASSURANCE
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerifiedEmail(null);
+                        setDpdpError(null);
+                      }}
+                      className="min-h-[44px] md:min-h-0 inline-flex items-center font-mono text-[11px] text-obsidian-secondary hover:text-chalk uppercase tracking-[0.05em] underline underline-offset-4 cursor-pointer"
+                    >
+                      CHANGE EMAIL
+                    </button>
+                  </div>
 
-              {verifyMessage && (
+                  <div className="px-4 md:px-5 py-3.5 border-b border-obsidian-rule font-mono text-[11px] md:text-xs text-obsidian-secondary tabular-nums">
+                    <span className="text-chalk font-semibold">{verifiedEmail}</span>
+                    {' · '}
+                    <span>{mapEmailToCampus(verifiedEmail).toUpperCase()}</span>
+                  </div>
+
+                  <fieldset className="divide-y divide-obsidian-rule">
+                    <legend className="sr-only">DPDP Act 2023 Age Confirmation</legend>
+                    <label
+                      className={`min-h-[56px] px-4 md:px-5 py-3.5 flex items-start gap-3.5 cursor-pointer transition-colors ${
+                        ageBand === '18+' ? 'bg-obsidian text-chalk' : 'hover:bg-obsidian-hover'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="dpdp-age-band"
+                        value="18+"
+                        checked={ageBand === '18+'}
+                        onChange={() => {
+                          setAgeBand('18+');
+                          setDpdpError(null);
+                        }}
+                        className="mt-1 h-4 w-4 accent-chalk shrink-0"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-mono text-xs font-semibold uppercase tracking-[0.05em] text-chalk">
+                          I AM 18+ YEARS OLD
+                        </span>
+                        <span className="font-body text-xs text-obsidian-secondary leading-[1.45]">
+                          Verify directly via institutional email and enter the Daily Quest Dashboard.
+                        </span>
+                      </span>
+                    </label>
+
+                    <label
+                      className={`min-h-[56px] px-4 md:px-5 py-3.5 flex items-start gap-3.5 cursor-pointer transition-colors ${
+                        ageBand === '17-guardian'
+                          ? 'bg-obsidian text-chalk'
+                          : 'hover:bg-obsidian-hover'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="dpdp-age-band"
+                        value="17-guardian"
+                        checked={ageBand === '17-guardian'}
+                        onChange={() => {
+                          setAgeBand('17-guardian');
+                          setDpdpError(null);
+                        }}
+                        className="mt-1 h-4 w-4 accent-chalk shrink-0"
+                      />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-mono text-xs font-semibold uppercase tracking-[0.05em] text-chalk">
+                          I AM 17 (YEAR-1 UNDERGRADUATE)
+                        </span>
+                        <span className="font-body text-xs text-obsidian-secondary leading-[1.45]">
+                          Requires transparent parent/guardian consent confirmation before leaderboard activation.
+                        </span>
+                      </span>
+                    </label>
+                  </fieldset>
+
+                  {ageBand === '17-guardian' && (
+                    <div className="px-4 md:px-5 py-4 border-t border-obsidian-rule bg-obsidian flex flex-col gap-3.5">
+                      <div>
+                        <label
+                          htmlFor="guardian-email"
+                          className="block font-mono text-[11px] uppercase tracking-[0.05em] text-obsidian-secondary mb-2"
+                        >
+                          PARENT / LEGAL GUARDIAN EMAIL
+                        </label>
+                        <input
+                          id="guardian-email"
+                          type="email"
+                          required
+                          value={guardianEmail}
+                          onChange={(e) => {
+                            setGuardianEmail(e.target.value);
+                            if (dpdpError) setDpdpError(null);
+                          }}
+                          placeholder="parent.guardian@domain.com"
+                          className="w-full min-h-[44px] bg-obsidian border border-obsidian-rule text-chalk placeholder:text-obsidian-muted px-3.5 py-2.5 font-mono text-xs rounded-none focus:outline-none focus:border-chalk"
+                        />
+                      </div>
+
+                      <label className="min-h-[44px] flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={guardianConsented}
+                          onChange={(e) => {
+                            setGuardianConsented(e.target.checked);
+                            if (dpdpError) setDpdpError(null);
+                          }}
+                          className="mt-0.5 h-4 w-4 accent-chalk shrink-0"
+                        />
+                        <span className="font-body text-xs text-obsidian-secondary leading-[1.5]">
+                          I confirm my parent or legal guardian has reviewed the DPDP Privacy Note
+                          and consented to my campus leaderboard participation.
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
+                  {dpdpError && (
+                    <div
+                      role="alert"
+                      className="px-4 md:px-5 py-3 border-t border-obsidian-rule bg-obsidian font-body text-xs text-vermilion leading-[1.5]"
+                    >
+                      {dpdpError}
+                    </div>
+                  )}
+
+                  <div className="px-4 md:px-5 py-4 border-t border-obsidian-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span className="font-mono text-[11px] text-obsidian-muted uppercase tracking-[0.04em]">
+                      DPDP ACT 2023 · ZERO DARK PATTERNS
+                    </span>
+                    <button
+                      type="submit"
+                      className="roll-link w-full sm:w-auto min-h-[48px] bg-chalk text-obsidian px-6 py-3 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    >
+                      <RollText label="CONFIRM & ENTER /TODAY" arrow="→" />
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {emailError && (
                 <p
-                  className={`mb-5 md:mb-6 font-mono text-[11px] md:text-xs tracking-[0.04em] ${
-                    verifyMessage.isError ? 'text-vermilion' : 'text-emerald-obsidian'
-                  }`}
+                  id="campus-email-error"
+                  role="alert"
+                  className="mb-5 md:mb-6 font-body text-xs md:text-sm text-vermilion leading-[1.5] max-w-[680px]"
                 >
-                  {verifyMessage.text}
+                  {emailError}
                 </p>
               )}
 
@@ -714,7 +902,7 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
                 <button
                   type="button"
                   onClick={() => setDpdpOpen((prev) => !prev)}
-                  className="font-mono text-obsidian-secondary hover:text-chalk underline underline-offset-4 ml-0 md:ml-2 cursor-pointer"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center font-mono text-obsidian-secondary hover:text-chalk underline underline-offset-4 ml-0 md:ml-2 cursor-pointer"
                 >
                   DPDP &amp; Privacy Note ↗
                 </button>
@@ -737,13 +925,13 @@ export function LandingView({ user, onNavigate, onVerifyEmail }: LandingViewProp
 
             {/* Bottom Colophon Hairline Bar */}
             <div className="border-t border-obsidian-rule">
-              <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-5 md:py-6 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] md:text-xs tracking-[0.06em] text-obsidian-muted uppercase tabular-nums">
+              <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-4 md:py-6 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] md:text-xs tracking-[0.06em] text-obsidian-muted uppercase tabular-nums">
                 <span>© CASEQUEST</span>
                 <span>PILOT — JAN COHORT</span>
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="text-obsidian-secondary hover:text-chalk transition-colors duration-150 cursor-pointer"
+                  className="min-h-[44px] md:min-h-0 inline-flex items-center text-obsidian-secondary hover:text-chalk transition-colors duration-150 cursor-pointer"
                 >
                   BACK TO TOP ↑
                 </button>
