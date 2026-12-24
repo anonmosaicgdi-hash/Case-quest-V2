@@ -1,0 +1,6 @@
+{
+  "name": "CaseQuest v2",
+  "description": "Daily MBB case reps, Cold-Call Partner Mode, Bayesian Campus Power Index, and anti-leak WhatsApp trap share cards for Indian undergrads and MBA aspirants.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

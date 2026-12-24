@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseQuest v2 — Campus Power Index (Mobile)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script data-stitch-original-src="2a7094a9ab762845===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        obsidian: '#0B0D10',
+        chalk: '#F4F3EF',
+        'chalk-secondary': '#45484F',
+        'chalk-muted': '#575B63',
+        'chalk-rule': '#D4D2CC',
+        'obsidian-secondary': '#B4B7BE',
+        'obsidian-muted': '#8A8F99',
+        'obsidian-rule': '#242830',
+        vermilion: '#E63B2E',
+        'vermilion-chalk': '#C42A1E',
+        'emerald-chalk': '#0E7C66',
+        'emerald-obsidian': '#23A88C',
+        'brass-obsidian': '#C29327',
+        'brass-chalk': '#8A6512',
+      },
+      fontFamily: {
+        display: ['"Archivo Black"', '"Syne"', 'sans-serif'],
+        body: ['"DM Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', '"JetBrains Mono"', 'monospace'],
+      },
+      borderRadius: {
+        none: '0px',
+        xs: '2px',
+      },
+      boxShadow: {
+        none: 'none',
+      },
+    },
+  },
+};
+</script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums lining-nums; }
+  </style>
+</head>
+<body class="bg-obsidian text-chalk font-body antialiased selection:bg-chalk selection:text-obsidian">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto flex flex-col bg-obsidian">
+
+    <!-- =================================================================== -->
+    <!-- 1. STICKY MOBILE TOP BAR (#0B0D10)                                  -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-40 w-full bg-obsidian border-b border-obsidian-rule px-4 h-16 flex items-center justify-between">
+      <a href="#top" class="font-display text-base tracking-[-0.04em] uppercase text-chalk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+        CASEQUEST
+      </a>
+      <div class="border border-obsidian-rule px-2.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-chalk tabular-nums">
+        1,396 ELO
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN CONTENT (pb-20 FOR 52px BOTTOM NAV CLEARANCE)                  -->
+    <!-- =================================================================== -->
+    <main class="flex-1 w-full pb-20">
+
+      <!-- HEADER & MATCHED-BORDER SEGMENTED TOGGLE (#0B0D10) -->
+      <section class="px-4 pt-6 pb-6 bg-obsidian border-b border-obsidian-rule">
+        <p class="font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-obsidian-muted mb-2 tabular-nums">
+          SEASON 04 · BAYESIAN INDEX
+        </p>
+        <h1 class="font-display text-[32px] leading-[0.92] tracking-[-0.04em] uppercase text-chalk">
+          CAMPUS POWER INDEX
+        </h1>
+
+        <div class="mt-5 grid grid-cols-2" role="tablist" aria-label="Leaderboard view">
+          <button id="tab-campus" type="button" role="tab" aria-selected="true" aria-controls="panel-campus" class="min-h-[44px] px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.05em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+            CAMPUS INDEX
+          </button>
+          <button id="tab-individual" type="button" role="tab" aria-selected="false" aria-controls="panel-individual" class="min-h-[44px] px-3 py-2 font-mono text-[11px] font-medium tracking-[0.05em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+            INDIVIDUAL ELO
+          </button>
+        </div>
+      </section>
+
+      <!-- PANEL 1: CAMPUS POWER INDEX -->
+      <div id="panel-campus">
+        <!-- TOP-3 PODIUM STACK (#0B0D10) -->
+        <section aria-label="Top 3 campuses" class="bg-obsidian border-b border-obsidian-rule divide-y divide-obsidian-rule">
+          <div class="px-4 py-4 flex items-center justify-between">
+            <div>
+              <div class="font-mono text-[11px] text-obsidian-muted tabular-nums">RANK 01 · 84.2% ACC · 182 ACTIVE</div>
+              <div class="font-display text-xl uppercase text-chalk mt-0.5">IIT DELHI</div>
+            </div>
+            <div class="text-right font-mono tabular-nums">
+              <div class="text-xl font-semibold text-chalk">1,530</div>
+              <div class="text-[11px] text-emerald-obsidian">+18 7D Δ</div>
+            </div>
+          </div>
+
+          <div class="px-4 py-4 bg-[#111419] border-l-2 border-chalk flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                <span class="px-1.5 py-0.5 bg-chalk text-obsidian font-semibold uppercase">YOUR CAMPUS · 02</span>
+              </div>
+              <div class="font-display text-xl uppercase text-chalk mt-1">IIM INDORE IPM</div>
+              <div class="font-mono text-[11px] text-obsidian-secondary tabular-nums">81.6% ACC · 42 ACTIVE (450 UG)</div>
+            </div>
+            <div class="text-right font-mono tabular-nums">
+              <div class="text-xl font-semibold text-chalk">1,512</div>
+              <div class="text-[11px] text-emerald-obsidian">+24 7D Δ</div>
+            </div>
+          </div>
+
+          <div class="px-4 py-4 flex items-center justify-between">
+            <div>
+              <div class="font-mono text-[11px] text-obsidian-muted tabular-nums">RANK 03 · 79.8% ACC · 51 ACTIVE</div>
+              <div class="font-display text-xl uppercase text-chalk mt-0.5">SRCC</div>
+            </div>
+            <div class="text-right font-mono tabular-nums">
+              <div class="text-xl font-semibold text-chalk">1,488</div>
+              <div class="text-[11px] text-emerald-obsidian">+11 7D Δ</div>
+            </div>
+          </div>
+
+          <!-- BAYESIAN ACCORDION -->
+          <div>
+            <button id="bayesian-toggle" type="button" aria-expanded="false" aria-controls="bayesian-body" class="w-full min-h-[44px] px-4 py-3 flex items-center justify-between font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-chalk cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+              <span>HOW BAYESIAN FAIRNESS WORKS →</span>
+              <span id="bayesian-chevron" class="text-obsidian-muted">+ EXPAND</span>
+            </button>
+            <div id="bayesian-body" hidden class="px-4 pb-4 pt-2 border-t border-obsidian-rule font-body text-[13px] text-obsidian-secondary leading-[1.5]">
+              Empirical Bayes shrinkage (prior m = 15 active solvers/wk) prevents small, high-accuracy batches like IIM Indore IPM from being penalized against 300+ solver pools.
+            </div>
+          </div>
+        </section>
+
+        <!-- 7-ROW CHALK STANDINGS TABLE (#F4F3EF) -->
+        <section aria-label="Campus standings" class="bg-chalk text-obsidian px-4 py-6">
+          <div class="flex items-center justify-between font-mono text-[11px] text-chalk-muted uppercase mb-3 tabular-nums">
+            <span>FULL STANDINGS (TOP 07)</span>
+            <span>QUORUM: 15/WK</span>
+          </div>
+
+          <div class="border-t border-b border-chalk-rule">
+            <table class="w-full table-fixed border-collapse font-mono text-xs tabular-nums">
+              <thead>
+                <tr class="border-b border-chalk-rule text-[11px] text-chalk-muted uppercase">
+                  <th scope="col" class="py-2.5 pr-2 text-left font-medium w-9">RK</th>
+                  <th scope="col" class="py-2.5 px-2 text-left font-medium">CAMPUS</th>
+                  <th scope="col" class="py-2.5 px-2 text-right font-medium w-16">INDEX</th>
+                  <th scope="col" class="py-2.5 pl-2 pr-2.5 text-right font-medium w-14">7D Δ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-chalk-rule">
+                <tr>
+                  <td class="py-3 pr-2 font-semibold">01</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">IIT Delhi</td>
+                  <td class="py-3 px-2 text-right font-semibold">1,530</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-emerald-chalk font-semibold">+18</td>
+                </tr>
+                <tr class="bg-[#EBE9E2] border-l-2 border-obsidian">
+                  <td class="py-3 pr-2 pl-2 font-bold">02</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">IIM Indore IPM</td>
+                  <td class="py-3 px-2 text-right font-bold">1,512</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-[#0A6B57] font-semibold">+24</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-2 font-semibold">03</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">SRCC</td>
+                  <td class="py-3 px-2 text-right font-semibold">1,488</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-emerald-chalk font-semibold">+11</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-2 font-semibold">04</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">IIM Ahmedabad</td>
+                  <td class="py-3 px-2 text-right font-semibold">1,479</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-vermilion-chalk font-semibold">−06</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-2 font-semibold">05</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">St. Stephen&#39;s</td>
+                  <td class="py-3 px-2 text-right font-semibold">1,441</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-emerald-chalk font-semibold">+14</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-2 font-semibold">06</td>
+                  <td class="py-3 px-2 font-body text-[13px] font-bold truncate">IIT Bombay</td>
+                  <td class="py-3 px-2 text-right font-semibold">1,439</td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-emerald-chalk font-semibold">+09</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-2 font-semibold align-top">07</td>
+                  <td class="py-3 px-2">
+                    <div class="font-body text-[13px] font-bold">IIM Ranchi</div>
+                    <div class="mt-1.5 flex items-center gap-2">
+                      <div class="w-16 h-1 bg-chalk-rule shrink-0">
+                        <div class="h-full bg-emerald-chalk" style="width: 73%;"></div>
+                      </div>
+                      <span class="text-[11px] text-chalk-muted">11/15</span>
+                    </div>
+                    <div class="mt-1.5 font-mono text-[11px] font-semibold text-emerald-chalk leading-snug">
+                      INVITE 4 CLASSMATES TO UNLOCK →
+                    </div>
+                  </td>
+                  <td class="py-3 px-2 text-right align-top">
+                    <span class="inline-block px-1.5 py-0.5 border border-chalk-rule font-mono text-[11px] font-medium text-chalk-muted uppercase">LOCKED</span>
+                  </td>
+                  <td class="py-3 pl-2 pr-2.5 text-right text-chalk-muted font-semibold align-top">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- PANEL 2: INDIVIDUAL ELO -->
+      <div id="panel-individual" hidden>
+        <section class="bg-obsidian border-b border-obsidian-rule px-4 py-5">
+          <div class="flex items-center justify-between font-mono text-[11px] mb-1.5">
+            <span class="text-obsidian-muted">#418 · YOUR STANDING</span>
+            <span class="px-2 py-0.5 border border-chalk text-chalk font-semibold">ASSOCIATE</span>
+          </div>
+          <div class="font-display text-2xl uppercase text-chalk">1,396 ELO</div>
+          <div class="mt-1 font-mono text-[11px] text-emerald-obsidian tabular-nums">+4 ELO TO CONSULTANT · 12D STREAK</div>
+        </section>
+
+        <section class="bg-chalk text-obsidian px-4 py-6">
+          <div class="border-t border-b border-chalk-rule divide-y divide-chalk-rule font-mono text-xs tabular-nums">
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <div class="font-body text-[13px] font-bold">#001 · Aarav Mehta</div>
+                <div class="text-[11px] text-chalk-muted mt-0.5">IIT Delhi · 41D</div>
+              </div>
+              <div class="text-right">
+                <div class="font-semibold">2,184</div>
+                <span class="inline-block mt-0.5 px-1.5 py-0.5 bg-obsidian text-brass-obsidian text-[11px] font-semibold">PARTNER</span>
+              </div>
+            </div>
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <div class="font-body text-[13px] font-bold">#002 · Ananya Iyer</div>
+                <div class="text-[11px] text-chalk-muted mt-0.5">IIM Bangalore · 29D</div>
+              </div>
+              <div class="text-right">
+                <div class="font-semibold">2,142</div>
+                <span class="inline-block mt-0.5 px-1.5 py-0.5 bg-obsidian text-brass-obsidian text-[11px] font-semibold">PARTNER</span>
+              </div>
+            </div>
+            <div class="py-3 px-2.5 bg-[#EBE9E2] border-l-2 border-obsidian flex items-center justify-between">
+              <div>
+                <div class="font-body text-[13px] font-bold">#418 · YOU</div>
+                <div class="text-[11px] text-chalk-muted mt-0.5">IIM Indore IPM · 12D</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold">1,396</div>
+                <span class="inline-block mt-0.5 px-1.5 py-0.5 bg-obsidian text-chalk text-[11px] font-semibold">ASSOCIATE</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- FIXED 52px MOBILE BOTTOM NAVIGATION (#0B0D10)                       -->
+    <!-- =================================================================== -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-obsidian border-t border-obsidian-rule grid grid-cols-4 divide-x divide-obsidian-rule z-40">
+      <a href="#today" class="min-h-[52px] flex items-center justify-center border-t-2 border-transparent font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-obsidian-secondary">
+        TODAY
+      </a>
+      <a href="#tracks" class="min-h-[52px] flex items-center justify-center border-t-2 border-transparent font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-obsidian-secondary">
+        TRACKS
+      </a>
+      <a href="#campus" aria-current="page" class="min-h-[52px] flex items-center justify-center border-t-2 border-chalk font-mono text-[11px] font-semibold tracking-[0.05em] uppercase text-chalk">
+        CAMPUS
+      </a>
+      <a href="#ranks" class="min-h-[52px] flex items-center justify-center border-t-2 border-transparent font-mono text-[11px] font-medium tracking-[0.05em] uppercase text-obsidian-secondary">
+        RANKS
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var tabCampus = document.getElementById('tab-campus');
+      var tabIndividual = document.getElementById('tab-individual');
+      var panelCampus = document.getElementById('panel-campus');
+      var panelIndividual = document.getElementById('panel-individual');
+
+      function setTab(which) {
+        var isCampus = which === 'campus';
+        tabCampus.setAttribute('aria-selected', String(isCampus));
+        tabIndividual.setAttribute('aria-selected', String(!isCampus));
+        panelCampus.hidden = !isCampus;
+        panelIndividual.hidden = isCampus;
+
+        if (isCampus) {
+          tabCampus.className = 'min-h-[44px] px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.05em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          tabIndividual.className = 'min-h-[44px] px-3 py-2 font-mono text-[11px] font-medium tracking-[0.05em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+        } else {
+          tabIndividual.className = 'min-h-[44px] px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.05em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          tabCampus.className = 'min-h-[44px] px-3 py-2 font-mono text-[11px] font-medium tracking-[0.05em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+        }
+      }
+
+      tabCampus.addEventListener('click', function () { setTab('campus'); });
+      tabIndividual.addEventListener('click', function () { setTab('individual'); });
+
+      var bToggle = document.getElementById('bayesian-toggle');
+      var bBody = document.getElementById('bayesian-body');
+      var bChevron = document.getElementById('bayesian-chevron');
+      bToggle.addEventListener('click', function () {
+        var isOpen = !bBody.hidden;
+        bBody.hidden = isOpen;
+        bToggle.setAttribute('aria-expanded', String(!isOpen));
+        bChevron.textContent = isOpen ? '+ EXPAND' : '− COLLAPSE';
+      });
+    })();
+  </script>
+
+
+</body></html>

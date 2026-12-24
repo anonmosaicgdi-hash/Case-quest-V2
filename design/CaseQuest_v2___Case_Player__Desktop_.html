@@ -1,0 +1,703 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseQuest v2 — Case Player (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2a7094a9ab762845===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        obsidian: '#0B0D10',
+        chalk: '#F4F3EF',
+        'chalk-secondary': '#45484F',
+        'chalk-muted': '#575B63',
+        'chalk-rule': '#D4D2CC',
+        'obsidian-secondary': '#B4B7BE',
+        'obsidian-muted': '#8A8F99',
+        'obsidian-rule': '#242830',
+        vermilion: '#E63B2E',
+        'vermilion-chalk': '#C42A1E',
+        'emerald-chalk': '#0E7C66',
+        'emerald-obsidian': '#23A88C',
+        'brass-obsidian': '#C29327',
+        'brass-chalk': '#8A6512',
+      },
+      fontFamily: {
+        display: ['"Archivo Black"', '"Syne"', 'sans-serif'],
+        body: ['"DM Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', '"JetBrains Mono"', 'monospace'],
+      },
+      borderRadius: {
+        none: '0px',
+        xs: '2px',
+      },
+      boxShadow: {
+        none: 'none',
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Kinetic Split-Text Hover Roll */
+    .roll-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .roll-mask {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      height: 1.25em;
+      line-height: 1.25em;
+      vertical-align: middle;
+    }
+    .roll-track {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-track,
+    .roll-link:focus-visible .roll-track {
+      transform: translateY(-50%);
+    }
+    .roll-arrow {
+      display: inline-block;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-arrow,
+    .roll-link:focus-visible .roll-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Decision Row Tactile Inversion */
+    .decision-row {
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.mode-guided .decision-row:hover {
+      background-color: #EBE9E2;
+    }
+    body.mode-guided .decision-row.is-selected {
+      background-color: #0B0D10;
+      color: #F4F3EF;
+    }
+    body.mode-guided .decision-row.is-selected .keycap {
+      background-color: #F4F3EF;
+      color: #0B0D10;
+      border-color: #F4F3EF;
+    }
+
+    body.mode-partner .decision-row:hover {
+      background-color: #14181F;
+    }
+    body.mode-partner .decision-row.is-selected {
+      background-color: #F4F3EF;
+      color: #0B0D10;
+    }
+    body.mode-partner .decision-row.is-selected .keycap {
+      background-color: #0B0D10;
+      color: #F4F3EF;
+      border-color: #0B0D10;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .roll-track,
+      .roll-arrow,
+      .decision-row {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="mode-guided bg-chalk text-obsidian font-body antialiased selection:bg-obsidian selection:text-chalk">
+  <div id="player-shell" class="min-h-screen w-full flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 1. DISTRACTION-FREE CASE ROOM HEADER (#0B0D10)                        -->
+    <!-- ===================================================================== -->
+    <header class="w-full bg-obsidian text-chalk border-b border-obsidian-rule sticky top-0 z-40">
+      <div class="max-w-[1440px] mx-auto px-12 h-16 flex items-center justify-between gap-6">
+        <a href="#top" class="font-mono text-xs font-medium tracking-[0.06em] text-obsidian-secondary hover:text-chalk uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk px-1 py-1">
+          ← EXIT
+        </a>
+
+        <div class="flex items-center gap-4 font-mono text-xs tracking-[0.06em] uppercase tabular-nums">
+          <span class="text-chalk font-medium">DROP #14 · STAGE 02 / 03 · MARGIN DIAGNOSIS</span>
+          <span id="partner-live-badge" hidden class="px-2.5 py-1 border border-vermilion text-vermilion text-[11px] font-medium flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 bg-vermilion inline-block" aria-hidden="true"></span>
+            <span>1.25× ELO ACTIVE</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-5">
+          <div class="flex items-center gap-2 font-mono text-sm font-semibold tracking-[0.04em] text-chalk tabular-nums">
+            <span id="timer-dot" class="w-1.5 h-1.5 bg-emerald-obsidian inline-block" aria-hidden="true"></span>
+            <span id="case-timer">03:42</span>
+          </div>
+
+          <div class="inline-flex" role="group" aria-label="Case mode">
+            <button id="mode-guided-btn" type="button" aria-pressed="true" class="px-3.5 py-2 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+              GUIDED
+            </button>
+            <button id="mode-partner-btn" type="button" aria-pressed="false" class="px-3.5 py-2 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+              PARTNER (1.25×)
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WAR ROOM WORKSPACE                                               -->
+    <!-- ===================================================================== -->
+    <main id="war-room" class="flex-1 w-full bg-chalk text-obsidian pb-36 transition-colors duration-200">
+      <div class="max-w-[1440px] mx-auto px-12 pt-12 grid grid-cols-12 gap-12 items-start">
+
+        <!-- ================================================================= -->
+        <!-- 2. MOBILE-SAFE 3x5 DATA EXHIBIT (5 cols)                          -->
+        <!-- ================================================================= -->
+        <section aria-labelledby="exhibit-heading" class="col-span-5">
+          <p id="exhibit-heading" class="font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk-muted mb-4 tabular-nums">
+            EXHIBIT 02 · DARK STORE UNIT ECONOMICS (Q3)
+          </p>
+
+          <div id="exhibit-box" class="border-t border-b border-chalk-rule">
+            <table class="w-full border-collapse font-mono text-xs tabular-nums">
+              <thead>
+                <tr id="exhibit-head-row" class="border-b border-chalk-rule text-chalk-muted uppercase">
+                  <th scope="col" class="text-left font-medium py-3 pr-3">CHANNEL</th>
+                  <th scope="col" class="text-right font-medium py-3 px-3">YOY ORDERS</th>
+                  <th scope="col" class="text-right font-medium py-3 pl-3">GROSS MARGIN %</th>
+                </tr>
+              </thead>
+              <tbody id="exhibit-tbody" class="divide-y divide-chalk-rule">
+                <tr>
+                  <td class="py-3.5 pr-3 text-left font-body text-sm font-medium">Core Grocery</td>
+                  <td class="py-3.5 px-3 text-right">+12%</td>
+                  <td class="py-3.5 pl-3 text-right">21.4%</td>
+                </tr>
+                <tr>
+                  <td class="py-3.5 pr-3 text-left font-body text-sm font-medium">High-Margin BPC</td>
+                  <td class="py-3.5 px-3 text-right">+18%</td>
+                  <td class="py-3.5 pl-3 text-right">38.2%</td>
+                </tr>
+                <tr>
+                  <td class="py-3.5 pr-3 text-left font-body text-sm font-medium">Late-Night Impulse</td>
+                  <td class="py-3.5 px-3 text-right">+9%</td>
+                  <td class="py-3.5 pl-3 text-right">31.0%</td>
+                </tr>
+                <tr id="exhibit-highlight-row" class="bg-[#EBE9E2] border-l-2 border-obsidian">
+                  <td class="py-3.5 pr-3 pl-3 text-left font-body text-sm font-bold">Sub-₹199 Basket</td>
+                  <td class="py-3.5 px-3 text-right font-semibold">+64%</td>
+                  <td class="py-3.5 pl-3 pr-3 text-right font-semibold">14.5%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p id="exhibit-footnote" class="mt-3 font-mono text-xs text-chalk-muted leading-[1.5] tabular-nums">
+            Fixed fulfilment + rider payout: ₹41 / order. Sub-₹199 share rose to 48% of volume.
+          </p>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 3. SCENARIO PROMPT, COLLAPSIBLE HINT & 4 DECISION ROWS (7 cols)   -->
+        <!-- ================================================================= -->
+        <section aria-label="Case decision" class="col-span-7 flex flex-col gap-6">
+          <div class="flex items-center justify-between font-mono text-xs tracking-[0.06em] uppercase tabular-nums">
+            <span id="user-state-label" class="text-chalk-muted">ASSOCIATE · 1,362 ELO</span>
+            <span id="reward-preview" class="text-emerald-chalk font-medium">+34 ELO POTENTIAL</span>
+          </div>
+
+          <h1 class="font-body text-[24px] font-bold leading-[1.35] max-w-[66ch]">
+            Blended EBITDA per order dropped ₹14 in Q3 despite double-digit growth across every category. Which driver explains the collapse?
+          </h1>
+
+          <!-- Collapsible Partner Hint (Guided Mode Only) -->
+          <div id="hint-accordion" class="border border-chalk-rule">
+            <button id="hint-toggle" type="button" aria-expanded="false" aria-controls="hint-body" class="w-full px-5 py-3.5 flex items-center justify-between font-mono text-xs font-medium tracking-[0.06em] uppercase cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+              <span class="flex items-center gap-2 text-emerald-chalk">
+                <span>PARTNER HINT</span>
+              </span>
+              <span id="hint-chevron" class="text-chalk-muted">+ EXPAND</span>
+            </button>
+            <div id="hint-body" hidden class="px-5 pb-4 pt-1 border-t border-chalk-rule font-body text-sm text-chalk-secondary leading-[1.55]">
+              Compare gross rupees per order on a ₹199 basket against the ₹41 fixed fulfilment + rider payout.
+            </div>
+          </div>
+
+          <!-- 4 Tactile Hairline Decision Rows -->
+          <div id="decision-list" class="border-t border-b border-chalk-rule divide-y divide-chalk-rule" role="radiogroup" aria-label="Decision options">
+            <button type="button" data-option="A" class="decision-row w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+              <span class="flex items-center gap-4">
+                <span class="keycap w-7 h-7 border border-chalk-rule flex items-center justify-center font-mono text-xs font-semibold shrink-0">A</span>
+                <span class="font-body text-[15px] font-medium">High-Margin BPC growth stalled store turnover</span>
+              </span>
+              <span class="font-mono text-xs opacity-60">→</span>
+            </button>
+
+            <button type="button" data-option="B" class="decision-row w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+              <span class="flex items-center gap-4">
+                <span class="keycap w-7 h-7 border border-chalk-rule flex items-center justify-center font-mono text-xs font-semibold shrink-0">B</span>
+                <span class="font-body text-[15px] font-medium">Sub-₹199 basket surge diluted ₹41 fixed cost per order</span>
+              </span>
+              <span class="font-mono text-xs opacity-60">→</span>
+            </button>
+
+            <button type="button" data-option="C" class="decision-row w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+              <span class="flex items-center gap-4">
+                <span class="keycap w-7 h-7 border border-chalk-rule flex items-center justify-center font-mono text-xs font-semibold shrink-0">C</span>
+                <span class="font-body text-[15px] font-medium">Core Grocery lost gross margin share to competitors</span>
+              </span>
+              <span class="font-mono text-xs opacity-60">→</span>
+            </button>
+
+            <button type="button" data-option="D" class="decision-row w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+              <span class="flex items-center gap-4">
+                <span class="keycap w-7 h-7 border border-chalk-rule flex items-center justify-center font-mono text-xs font-semibold shrink-0">D</span>
+                <span class="font-body text-[15px] font-medium">Late-Night Impulse created unpredictable picker overtime</span>
+              </span>
+              <span class="font-mono text-xs opacity-60">→</span>
+            </button>
+          </div>
+
+          <p class="font-mono text-[11px] tracking-[0.05em] text-chalk-muted uppercase">
+            KEYBOARD: PRESS A–D TO SELECT · ENTER TO LOCK
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 4. FLOATING SCRATCHPAD + CALCULATOR TRIGGER & DRAWER                  -->
+    <!-- ===================================================================== -->
+    <div class="fixed bottom-[84px] right-12 z-40">
+      <button id="calc-trigger" type="button" aria-expanded="false" aria-controls="calc-drawer" class="px-4 py-2.5 bg-obsidian text-chalk border border-obsidian-rule hover:border-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk">
+        SCRATCHPAD + CALC
+      </button>
+    </div>
+
+    <aside id="calc-drawer" hidden aria-label="Scratchpad and calculator" class="fixed bottom-[132px] right-12 w-[340px] bg-obsidian text-chalk border border-obsidian-rule z-50">
+      <div class="px-4 py-3 border-b border-obsidian-rule flex items-center justify-between font-mono text-xs tracking-[0.06em] uppercase">
+        <span>SCRATCHPAD + CALC</span>
+        <button id="calc-close" type="button" class="text-obsidian-secondary hover:text-chalk cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk px-1">
+          CLOSE ×
+        </button>
+      </div>
+
+      <!-- Readout -->
+      <div class="px-4 py-3 border-b border-obsidian-rule text-right font-mono tabular-nums">
+        <div id="calc-preview" class="text-[11px] text-obsidian-muted min-h-[16px]"></div>
+        <div id="calc-display" class="text-2xl font-semibold text-chalk truncate">0</div>
+      </div>
+
+      <!-- Quick Consulting Shortcuts -->
+      <div class="grid grid-cols-2 border-b border-obsidian-rule divide-x divide-obsidian-rule font-mono text-[11px]">
+        <button type="button" data-calc-action="percent" class="py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer">
+          % OF VAL
+        </button>
+        <button type="button" data-calc-action="margin" class="py-2.5 hover:bg-chalk hover:text-obsidian uppercase tracking-[0.05em] cursor-pointer">
+          MARGIN (R−C)/R
+        </button>
+      </div>
+
+      <!-- 4-Function Keypad -->
+      <div class="grid grid-cols-4 divide-x divide-y divide-obsidian-rule border-b border-obsidian-rule font-mono text-sm tabular-nums">
+        <button type="button" data-calc-key="C" class="py-3 text-vermilion hover:bg-chalk hover:text-obsidian cursor-pointer">C</button>
+        <button type="button" data-calc-key="BACK" class="py-3 text-obsidian-secondary hover:bg-chalk hover:text-obsidian cursor-pointer">⌫</button>
+        <button type="button" data-calc-key="/" class="py-3 text-obsidian-secondary hover:bg-chalk hover:text-obsidian cursor-pointer">÷</button>
+        <button type="button" data-calc-key="*" class="py-3 text-obsidian-secondary hover:bg-chalk hover:text-obsidian cursor-pointer">×</button>
+
+        <button type="button" data-calc-key="7" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">7</button>
+        <button type="button" data-calc-key="8" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">8</button>
+        <button type="button" data-calc-key="9" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">9</button>
+        <button type="button" data-calc-key="-" class="py-3 text-obsidian-secondary hover:bg-chalk hover:text-obsidian cursor-pointer">−</button>
+
+        <button type="button" data-calc-key="4" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">4</button>
+        <button type="button" data-calc-key="5" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">5</button>
+        <button type="button" data-calc-key="6" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">6</button>
+        <button type="button" data-calc-key="+" class="py-3 text-obsidian-secondary hover:bg-chalk hover:text-obsidian cursor-pointer">+</button>
+
+        <button type="button" data-calc-key="1" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">1</button>
+        <button type="button" data-calc-key="2" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">2</button>
+        <button type="button" data-calc-key="3" class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">3</button>
+        <button type="button" data-calc-key="=" class="row-span-2 py-3 bg-chalk text-obsidian font-semibold hover:bg-obsidian-secondary cursor-pointer">=</button>
+
+        <button type="button" data-calc-key="0" class="col-span-2 py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">0</button>
+        <button type="button" data-calc-key="." class="py-3 hover:bg-chalk hover:text-obsidian cursor-pointer">.</button>
+      </div>
+
+      <!-- Single-Line Scratch Note -->
+      <div class="p-3">
+        <label for="scratch-note" class="sr-only">Scratchpad note</label>
+        <input id="scratch-note" type="text" placeholder="Note: ₹199 × 14.5% = ₹28.9 vs ₹41" class="w-full bg-obsidian border border-obsidian-rule text-chalk placeholder:text-obsidian-muted px-3 py-2 font-mono text-xs rounded-none focus:outline-none focus:border-chalk focus-visible:ring-2 focus-visible:ring-chalk">
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- STICKY BOTTOM ACTION BAR                                              -->
+    <!-- ===================================================================== -->
+    <div id="bottom-action-bar" class="fixed bottom-0 left-0 right-0 bg-chalk border-t border-chalk-rule z-30 transition-colors duration-200">
+      <div class="max-w-[1440px] mx-auto px-12 py-3 flex items-center justify-between gap-6">
+        <span id="selection-status" class="font-mono text-xs tracking-[0.05em] text-chalk-muted uppercase tabular-nums">
+          SELECT OPTION A–D TO LOCK ANSWER
+        </span>
+        <button id="lock-answer-btn" type="button" disabled class="min-h-[52px] min-w-[260px] px-8 py-3.5 bg-obsidian text-chalk font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none opacity-40 cursor-not-allowed transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-obsidian">
+          LOCK ANSWER →
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 5. POST-DECISION DIAGNOSTIC TRAP REVEAL (#0B0D10)                     -->
+    <!-- ===================================================================== -->
+    <section id="diagnostic-reveal" hidden aria-label="Diagnostic trap debrief" class="fixed inset-x-0 bottom-0 bg-obsidian text-chalk border-t border-obsidian-rule z-50">
+      <div class="max-w-[1440px] mx-auto px-12 py-8">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <span id="verdict-stamp" class="px-3 py-1.5 border font-mono text-xs font-semibold tracking-[0.06em] uppercase">
+              TRAP SPOTTED
+            </span>
+            <span class="font-mono text-xs text-obsidian-muted uppercase tracking-[0.05em]">STAGE 02 / 03 DEBRIEF</span>
+          </div>
+
+          <button id="close-reveal-btn" type="button" class="font-mono text-xs text-obsidian-secondary hover:text-chalk uppercase tracking-[0.06em] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk px-2 py-1">
+            REVIEW EXHIBIT ×
+          </button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-10 items-center">
+          <!-- Partner Takeaway (7 cols) -->
+          <div class="col-span-7 flex flex-col gap-4">
+            <p class="font-body text-[16px] leading-[1.55] text-chalk max-w-[66ch]">
+              At a 14.5% gross margin, a ₹199 basket generates only ₹28.90 in contribution—₹12.10 short of the ₹41 fixed fulfilment + rider cost. Volume growth shifted into structurally negative orders rather than fixing unit economics.
+            </p>
+            <div class="flex items-center gap-2.5 font-mono text-xs tracking-[0.05em] uppercase text-vermilion tabular-nums">
+              <span class="w-1.5 h-1.5 bg-vermilion inline-block shrink-0" aria-hidden="true"></span>
+              <span>68% OF TODAY&#39;S COHORT MISSED FIXED-COST DILUTION IN ROW 4</span>
+            </div>
+          </div>
+
+          <!-- ELO Delta & Percentile Ring (5 cols) -->
+          <div class="col-span-5 flex items-center justify-between border border-obsidian-rule p-5">
+            <div class="flex items-center gap-4">
+              <svg class="w-14 h-14 shrink-0 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="28" fill="none" stroke="#242830" stroke-width="2.5"></circle>
+                <circle id="percentile-ring" cx="32" cy="32" r="28" fill="none" stroke="#23A88C" stroke-width="2.5" stroke-dasharray="175.93" stroke-dashoffset="19.35"></circle>
+              </svg>
+              <div class="flex flex-col gap-0.5 font-mono tabular-nums">
+                <span id="percentile-label" class="text-xs font-semibold text-emerald-obsidian tracking-[0.06em]">TOP 11%</span>
+                <span id="elo-delta-line" class="text-sm font-semibold text-chalk">+34 ELO → 1,396 ELO</span>
+                <span id="goal-gradient-line" class="text-xs text-emerald-obsidian">+4 ELO TO CONSULTANT</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              <a href="#top" class="px-5 py-3 bg-chalk text-obsidian font-mono text-xs font-semibold tracking-[0.06em] uppercase text-center rounded-none hover:bg-obsidian-secondary">
+                NEXT STAGE →
+              </a>
+              <a href="#top" class="px-5 py-3 border border-chalk text-chalk font-mono text-xs font-medium tracking-[0.06em] uppercase text-center rounded-none hover:bg-chalk hover:text-obsidian">
+                SHARE TRAP CARD →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Live Case Countdown Timer (03:42)
+      var timerEl = document.getElementById('case-timer');
+      var secondsLeft = 3 * 60 + 42;
+      if (timerEl) {
+        setInterval(function () {
+          if (secondsLeft > 0) secondsLeft -= 1;
+          var m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+          var s = String(secondsLeft % 60).padStart(2, '0');
+          timerEl.textContent = m + ':' + s;
+        }, 1000);
+      }
+
+      // 2. Guided vs. Partner Mode Polarity Swap
+      var body = document.body;
+      var warRoom = document.getElementById('war-room');
+      var bottomBar = document.getElementById('bottom-action-bar');
+      var lockBtn = document.getElementById('lock-answer-btn');
+      var selStatus = document.getElementById('selection-status');
+      var btnGuided = document.getElementById('mode-guided-btn');
+      var btnPartner = document.getElementById('mode-partner-btn');
+      var partnerBadge = document.getElementById('partner-live-badge');
+      var timerDot = document.getElementById('timer-dot');
+      var hintAccordion = document.getElementById('hint-accordion');
+      var exhibitHead = document.getElementById('exhibit-head-row');
+      var exhibitBox = document.getElementById('exhibit-box');
+      var exhibitTbody = document.getElementById('exhibit-tbody');
+      var highlightRow = document.getElementById('exhibit-highlight-row');
+      var exhibitHeading = document.getElementById('exhibit-heading');
+      var exhibitFootnote = document.getElementById('exhibit-footnote');
+      var userStateLabel = document.getElementById('user-state-label');
+      var rewardPreview = document.getElementById('reward-preview');
+      var decisionList = document.getElementById('decision-list');
+
+      var currentMode = 'guided';
+      function applyMode(mode) {
+        currentMode = mode;
+        var isPartner = mode === 'partner';
+        body.classList.toggle('mode-partner', isPartner);
+        body.classList.toggle('mode-guided', !isPartner);
+
+        if (isPartner) {
+          btnPartner.setAttribute('aria-pressed', 'true');
+          btnGuided.setAttribute('aria-pressed', 'false');
+          btnPartner.className = 'px-3.5 py-2 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-obsidian text-chalk border border-vermilion rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          btnGuided.className = 'px-3.5 py-2 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          partnerBadge.hidden = false;
+          timerDot.className = 'w-1.5 h-1.5 bg-vermilion inline-block';
+          hintAccordion.hidden = true;
+
+          warRoom.className = 'flex-1 w-full bg-obsidian text-chalk pb-36 transition-colors duration-200';
+          bottomBar.className = 'fixed bottom-0 left-0 right-0 bg-obsidian border-t border-obsidian-rule z-30 transition-colors duration-200';
+          lockBtn.className = lockBtn.className.replace('bg-obsidian text-chalk', 'bg-chalk text-obsidian');
+          selStatus.className = 'font-mono text-xs tracking-[0.05em] text-obsidian-muted uppercase tabular-nums';
+
+          exhibitBox.className = 'border-t border-b border-obsidian-rule';
+          exhibitHead.className = 'border-b border-obsidian-rule text-obsidian-muted uppercase';
+          exhibitTbody.className = 'divide-y divide-obsidian-rule';
+          highlightRow.className = 'bg-[#14181F] border-l-2 border-vermilion';
+          exhibitHeading.className = 'font-mono text-xs font-medium tracking-[0.06em] uppercase text-obsidian-muted mb-4 tabular-nums';
+          exhibitFootnote.className = 'mt-3 font-mono text-xs text-obsidian-muted leading-[1.5] tabular-nums';
+          userStateLabel.className = 'text-obsidian-muted';
+          rewardPreview.className = 'text-emerald-obsidian font-medium';
+          rewardPreview.textContent = '+42 ELO POTENTIAL (1.25×)';
+          decisionList.className = 'border-t border-b border-obsidian-rule divide-y divide-obsidian-rule';
+          document.querySelectorAll('.keycap').forEach(function (k) {
+            k.classList.remove('border-chalk-rule');
+            k.classList.add('border-obsidian-rule');
+          });
+        } else {
+          btnGuided.setAttribute('aria-pressed', 'true');
+          btnPartner.setAttribute('aria-pressed', 'false');
+          btnGuided.className = 'px-3.5 py-2 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          btnPartner.className = 'px-3.5 py-2 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk';
+          partnerBadge.hidden = true;
+          timerDot.className = 'w-1.5 h-1.5 bg-emerald-obsidian inline-block';
+          hintAccordion.hidden = false;
+
+          warRoom.className = 'flex-1 w-full bg-chalk text-obsidian pb-36 transition-colors duration-200';
+          bottomBar.className = 'fixed bottom-0 left-0 right-0 bg-chalk border-t border-chalk-rule z-30 transition-colors duration-200';
+          lockBtn.className = lockBtn.className.replace('bg-chalk text-obsidian', 'bg-obsidian text-chalk');
+          selStatus.className = 'font-mono text-xs tracking-[0.05em] text-chalk-muted uppercase tabular-nums';
+
+          exhibitBox.className = 'border-t border-b border-chalk-rule';
+          exhibitHead.className = 'border-b border-chalk-rule text-chalk-muted uppercase';
+          exhibitTbody.className = 'divide-y divide-chalk-rule';
+          highlightRow.className = 'bg-[#EBE9E2] border-l-2 border-obsidian';
+          exhibitHeading.className = 'font-mono text-xs font-medium tracking-[0.06em] uppercase text-chalk-muted mb-4 tabular-nums';
+          exhibitFootnote.className = 'mt-3 font-mono text-xs text-chalk-muted leading-[1.5] tabular-nums';
+          userStateLabel.className = 'text-chalk-muted';
+          rewardPreview.className = 'text-emerald-chalk font-medium';
+          rewardPreview.textContent = '+34 ELO POTENTIAL';
+          decisionList.className = 'border-t border-b border-chalk-rule divide-y divide-chalk-rule';
+          document.querySelectorAll('.keycap').forEach(function (k) {
+            k.classList.remove('border-obsidian-rule');
+            k.classList.add('border-chalk-rule');
+          });
+        }
+      }
+
+      btnGuided.addEventListener('click', function () { applyMode('guided'); });
+      btnPartner.addEventListener('click', function () { applyMode('partner'); });
+
+      // 3. Collapsible Partner Hint
+      var hintToggle = document.getElementById('hint-toggle');
+      var hintBody = document.getElementById('hint-body');
+      var hintChevron = document.getElementById('hint-chevron');
+      hintToggle.addEventListener('click', function () {
+        var open = !hintBody.hidden;
+        hintBody.hidden = open;
+        hintToggle.setAttribute('aria-expanded', String(!open));
+        hintChevron.textContent = open ? '+ EXPAND' : '− COLLAPSE';
+      });
+
+      // 4. Decision Selection & Post-Decision Trap Reveal
+      var selectedOption = null;
+      var decisionRows = document.querySelectorAll('.decision-row');
+      var revealPanel = document.getElementById('diagnostic-reveal');
+      var verdictStamp = document.getElementById('verdict-stamp');
+      var eloDeltaLine = document.getElementById('elo-delta-line');
+      var goalGradientLine = document.getElementById('goal-gradient-line');
+      var percentileLabel = document.getElementById('percentile-label');
+      var percentileRing = document.getElementById('percentile-ring');
+      var closeRevealBtn = document.getElementById('close-reveal-btn');
+
+      function selectOption(opt) {
+        selectedOption = opt;
+        decisionRows.forEach(function (r) {
+          r.classList.toggle('is-selected', r.getAttribute('data-option') === opt);
+        });
+        lockBtn.disabled = false;
+        lockBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+        lockBtn.classList.add('cursor-pointer');
+        selStatus.textContent = 'OPTION ' + opt + ' SELECTED · READY TO LOCK';
+      }
+
+      decisionRows.forEach(function (r) {
+        r.addEventListener('click', function () {
+          selectOption(r.getAttribute('data-option'));
+        });
+      });
+
+      function lockAnswer() {
+        if (!selectedOption) return;
+        var isCorrect = selectedOption === 'B';
+        var isPartner = currentMode === 'partner';
+        if (isCorrect) {
+          verdictStamp.textContent = 'TRAP SPOTTED';
+          verdictStamp.className = 'px-3 py-1.5 border border-emerald-obsidian text-emerald-obsidian font-mono text-xs font-semibold tracking-[0.06em] uppercase';
+          percentileLabel.className = 'text-xs font-semibold text-emerald-obsidian tracking-[0.06em]';
+          percentileRing.setAttribute('stroke', '#23A88C');
+          if (isPartner) {
+            eloDeltaLine.textContent = '+42 ELO → 1,404 ELO';
+            goalGradientLine.textContent = 'CONSULTANT UNLOCKED';
+            goalGradientLine.className = 'text-xs text-emerald-obsidian';
+            percentileLabel.textContent = 'TOP 9%';
+            percentileRing.setAttribute('stroke-dashoffset', '15.83');
+          } else {
+            eloDeltaLine.textContent = '+34 ELO → 1,396 ELO';
+            goalGradientLine.textContent = '+4 ELO TO CONSULTANT';
+            goalGradientLine.className = 'text-xs text-emerald-obsidian';
+            percentileLabel.textContent = 'TOP 11%';
+            percentileRing.setAttribute('stroke-dashoffset', '19.35');
+          }
+        } else {
+          verdictStamp.textContent = 'CAUGHT BY THE 68% TRAP';
+          verdictStamp.className = 'px-3 py-1.5 border border-vermilion text-vermilion font-mono text-xs font-semibold tracking-[0.06em] uppercase';
+          percentileLabel.className = 'text-xs font-semibold text-vermilion tracking-[0.06em]';
+          percentileRing.setAttribute('stroke', '#E63B2E');
+          if (isPartner) {
+            eloDeltaLine.textContent = '−12 ELO → 1,350 ELO';
+            goalGradientLine.textContent = '+50 ELO TO CONSULTANT';
+            goalGradientLine.className = 'text-xs text-vermilion';
+            percentileLabel.textContent = 'TOP 17%';
+            percentileRing.setAttribute('stroke-dashoffset', '29.91');
+          } else {
+            eloDeltaLine.textContent = '+6 ELO → 1,368 ELO';
+            goalGradientLine.textContent = '+32 ELO TO CONSULTANT';
+            goalGradientLine.className = 'text-xs text-obsidian-secondary';
+            percentileLabel.textContent = 'TOP 14%';
+            percentileRing.setAttribute('stroke-dashoffset', '24.63');
+          }
+        }
+        revealPanel.hidden = false;
+      }
+
+      lockBtn.addEventListener('click', lockAnswer);
+      closeRevealBtn.addEventListener('click', function () {
+        revealPanel.hidden = true;
+      });
+
+      // 5. Floating Scratchpad + Calculator Drawer
+      var calcTrigger = document.getElementById('calc-trigger');
+      var calcDrawer = document.getElementById('calc-drawer');
+      var calcClose = document.getElementById('calc-close');
+      var calcDisplay = document.getElementById('calc-display');
+      var calcPreview = document.getElementById('calc-preview');
+      var calcExpr = '';
+
+      function toggleCalc(forceState) {
+        var open = typeof forceState === 'boolean' ? forceState : calcDrawer.hidden;
+        calcDrawer.hidden = !open;
+        calcTrigger.setAttribute('aria-expanded', String(open));
+      }
+
+      calcTrigger.addEventListener('click', function () { toggleCalc(); });
+      calcClose.addEventListener('click', function () { toggleCalc(false); });
+
+      document.querySelectorAll('[data-calc-key]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-calc-key');
+          if (key === 'C') {
+            calcExpr = '';
+            calcPreview.textContent = '';
+            calcDisplay.textContent = '0';
+          } else if (key === 'BACK') {
+            calcExpr = calcExpr.slice(0, -1);
+            calcDisplay.textContent = calcExpr || '0';
+          } else if (key === '=') {
+            try {
+              var clean = calcExpr.replace(/[^0-9+\-*/.()]/g, '');
+              var res = clean ? Function('"use strict";return (' + clean + ')')() : 0;
+              calcPreview.textContent = calcExpr + ' =';
+              calcExpr = String(Number(res.toFixed(4)));
+              calcDisplay.textContent = calcExpr;
+            } catch (e) {
+              calcDisplay.textContent = 'ERR';
+              calcExpr = '';
+            }
+          } else {
+            calcExpr += key;
+            calcDisplay.textContent = calcExpr;
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-calc-action]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var action = btn.getAttribute('data-calc-action');
+          if (action === 'percent') {
+            var val = parseFloat(calcDisplay.textContent) || 0;
+            calcExpr = String(Number((val / 100).toFixed(4)));
+            calcPreview.textContent = val + '% =';
+            calcDisplay.textContent = calcExpr;
+          } else if (action === 'margin') {
+            var rawVal = parseFloat(calcExpr);
+            if (!calcExpr || isNaN(rawVal) || rawVal <= 0) {
+              calcPreview.textContent = '199 × 14.5% = ₹28.86 vs ₹41 · GAP/ORDER';
+              calcExpr = '';
+              calcDisplay.textContent = '−₹12.14';
+            } else {
+              var contrib = rawVal * 0.145;
+              var gap = contrib - 41;
+              calcPreview.textContent = rawVal + ' × 14.5% = ₹' + contrib.toFixed(2) + ' vs ₹41';
+              calcExpr = '';
+              calcDisplay.textContent = (gap < 0 ? '−₹' : '+₹') + Math.abs(gap).toFixed(2);
+            }
+          }
+        });
+      });
+
+      // Keyboard Shortcuts (A-D, Enter, Escape)
+      document.addEventListener('keydown', function (e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          if (e.key === 'Escape') toggleCalc(false);
+          return;
+        }
+        var upper = e.key.toUpperCase();
+        if (['A', 'B', 'C', 'D'].indexOf(upper) !== -1) {
+          selectOption(upper);
+        } else if (e.key === 'Enter' && selectedOption && revealPanel.hidden) {
+          lockAnswer();
+        } else if (e.key === 'Escape') {
+          if (!calcDrawer.hidden) toggleCalc(false);
+          if (!revealPanel.hidden) revealPanel.hidden = true;
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #0B0D10;
+  --color-obsidian-surface: #111419;
+  --color-obsidian-hover: #14181F;
+  --color-chalk: #F4F3EF;
+  --color-chalk-hover: #EBE9E2;
+  --color-chalk-secondary: #45484F;
+  --color-chalk-muted: #575B63;
+  --color-chalk-rule: #D4D2CC;
+  --color-obsidian-secondary: #B4B7BE;
+  --color-obsidian-muted: #8A8F99;
+  --color-obsidian-rule: #242830;
+  --color-vermilion: #E63B2E;
+  --color-vermilion-chalk: #C42A1E;
+  --color-emerald-chalk: #0E7C66;
+  --color-emerald-deep: #0A6B57;
+  --color-emerald-obsidian: #23A88C;
+  --color-brass-obsidian: #C29327;
+  --color-brass-chalk: #8A6512;
+
+  --font-display: "Archivo Black", "Syne", sans-serif;
+  --font-body: "DM Sans", "Plus Jakarta Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", monospace;
+
+  --radius-none: 0px;
+  --radius-xs: 2px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0B0D10;
+    color: #F4F3EF;
+    font-family: "DM Sans", "Plus Jakarta Sans", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #F4F3EF;
+    color: #0B0D10;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Kinetic Split-Text Hover Roll */
+.roll-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.roll-mask {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.25em;
+  line-height: 1.25em;
+  vertical-align: middle;
+}
+
+.roll-track {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roll-link:hover .roll-track,
+.roll-link:focus-visible .roll-track,
+.group:hover .roll-track {
+  transform: translateY(-50%);
+}
+
+.roll-arrow {
+  display: inline-block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roll-link:hover .roll-arrow,
+.roll-link:focus-visible .roll-arrow,
+.group:hover .roll-arrow {
+  transform: translateX(4px);
+}
+
+/* Dual Opposing Marquees */
+@keyframes marqueeLeft {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: marqueeLeft 32s linear infinite;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: marqueeRight 36s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track-left,
+.marquee-wrap:hover .marquee-track-right {
+  animation-play-state: paused;
+}
+
+/* Tactile Hairline Editorial Row */
+.editorial-row {
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-row:hover {
+  background-color: #EBE9E2;
+}
+
+.editorial-row:hover .row-arrow {
+  transform: translateX(4px);
+}
+
+.row-arrow {
+  display: inline-block;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Micro-Case Choice Row on Obsidian */
+.choice-row {
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.choice-row:hover,
+.choice-row.is-selected {
+  background-color: #F4F3EF;
+  color: #0B0D10;
+}
+
+.choice-row:hover .choice-key,
+.choice-row.is-selected .choice-key {
+  color: #0B0D10;
+  border-color: #0B0D10;
+}
+
+.choice-row.is-selected .choice-key {
+  background-color: #0B0D10;
+  color: #F4F3EF;
+}
+
+/* Case Player Decision Rows */
+.decision-row-guided {
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.decision-row-guided:hover {
+  background-color: #EBE9E2;
+}
+
+.decision-row-guided.is-selected {
+  background-color: #0B0D10;
+  color: #F4F3EF;
+}
+
+.decision-row-guided.is-selected .keycap {
+  background-color: #F4F3EF;
+  color: #0B0D10;
+  border-color: #F4F3EF;
+}
+
+.decision-row-partner {
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.decision-row-partner:hover {
+  background-color: #14181F;
+}
+
+.decision-row-partner.is-selected {
+  background-color: #F4F3EF;
+  color: #0B0D10;
+}
+
+.decision-row-partner.is-selected .keycap {
+  background-color: #0B0D10;
+  color: #F4F3EF;
+  border-color: #0B0D10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .roll-track,
+  .roll-arrow,
+  .row-arrow,
+  .choice-row,
+  .editorial-row,
+  .decision-row-guided,
+  .decision-row-partner {
+    transition: none !important;
+  }
+  .marquee-track-left,
+  .marquee-track-right {
+    animation: none !important;
+  }
+}

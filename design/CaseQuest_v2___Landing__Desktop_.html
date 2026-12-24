@@ -1,0 +1,665 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseQuest v2 — Think Like a Partner</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2a7094a9ab762845===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        obsidian: '#0B0D10',
+        chalk: '#F4F3EF',
+        'chalk-secondary': '#45484F',
+        'chalk-muted': '#575B63',
+        'chalk-rule': '#D4D2CC',
+        'obsidian-secondary': '#B4B7BE',
+        'obsidian-muted': '#8A8F99',
+        'obsidian-rule': '#242830',
+        vermilion: '#E63B2E',
+        'vermilion-chalk': '#C42A1E',
+        'emerald-chalk': '#0E7C66',
+        'emerald-obsidian': '#23A88C',
+        'brass-obsidian': '#C29327',
+        'brass-chalk': '#8A6512',
+      },
+      fontFamily: {
+        display: ['"Archivo Black"', '"Syne"', 'sans-serif'],
+        body: ['"DM Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', '"JetBrains Mono"', 'monospace'],
+      },
+      borderRadius: {
+        none: '0px',
+        xs: '2px',
+      },
+      boxShadow: {
+        none: 'none',
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Kinetic Split-Text Hover Roll */
+    .roll-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .roll-mask {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      height: 1.25em;
+      line-height: 1.25em;
+      vertical-align: middle;
+    }
+    .roll-track {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-track,
+    .roll-link:focus-visible .roll-track {
+      transform: translateY(-50%);
+    }
+    .roll-arrow {
+      display: inline-block;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-arrow,
+    .roll-link:focus-visible .roll-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Dual Opposing Marquees */
+    @keyframes marqueeLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes marqueeRight {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
+    .marquee-track-left {
+      display: flex;
+      width: max-content;
+      animation: marqueeLeft 32s linear infinite;
+    }
+    .marquee-track-right {
+      display: flex;
+      width: max-content;
+      animation: marqueeRight 36s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track-left,
+    .marquee-wrap:hover .marquee-track-right {
+      animation-play-state: paused;
+    }
+
+    /* Tactile Hairline Choice Row */
+    .choice-row {
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .choice-row:hover {
+      background-color: #F4F3EF;
+      color: #0B0D10;
+    }
+    .choice-row:hover .choice-key {
+      color: #0B0D10;
+      border-color: #0B0D10;
+    }
+    .choice-row.is-selected {
+      background-color: #F4F3EF;
+      color: #0B0D10;
+    }
+    .choice-row.is-selected .choice-key {
+      background-color: #0B0D10;
+      color: #F4F3EF;
+      border-color: #0B0D10;
+    }
+
+    /* Editorial Row Hover */
+    .editorial-row {
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .editorial-row:hover {
+      background-color: #EBE9E2;
+    }
+    .editorial-row:hover .row-arrow {
+      transform: translateX(4px);
+    }
+    .row-arrow {
+      display: inline-block;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .roll-track,
+      .roll-arrow,
+      .row-arrow,
+      .choice-row,
+      .editorial-row {
+        transition: none !important;
+      }
+      .marquee-track-left,
+      .marquee-track-right {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body id="top" class="bg-obsidian text-chalk font-body antialiased selection:bg-chalk selection:text-obsidian">
+  <div class="min-h-screen w-full flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 1. MINIMAL TOP BAR & MONUMENTAL HERO (Pure Obsidian Ink #0B0D10)      -->
+    <!-- ===================================================================== -->
+    <header class="w-full bg-obsidian border-b border-obsidian-rule sticky top-0 z-40">
+      <div class="max-w-[1440px] mx-auto px-12 h-[72px] flex items-center justify-between">
+        <a href="#top" class="font-display text-xl tracking-[-0.04em] text-chalk uppercase">
+          CASEQUEST
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-10">
+          <a href="#hero-case" class="roll-link font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>TODAY</span>
+                <span>TODAY</span>
+              </span>
+            </span>
+          </a>
+          <a href="#how-it-works" class="roll-link font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>TRACKS</span>
+                <span>TRACKS</span>
+              </span>
+            </span>
+          </a>
+          <a href="#campus-arena" class="roll-link font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>CAMPUS</span>
+                <span>CAMPUS</span>
+              </span>
+            </span>
+          </a>
+          <a href="#rank-ladder" class="roll-link font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>RANKS</span>
+                <span>RANKS</span>
+              </span>
+            </span>
+          </a>
+        </nav>
+
+        <a href="#arena-entry" class="roll-link px-5 py-2.5 border border-chalk text-chalk hover:bg-chalk hover:text-obsidian font-mono text-xs font-medium tracking-[0.06em] uppercase rounded-none transition-colors duration-150">
+          <span class="roll-mask">
+            <span class="roll-track">
+              <span>.AC.IN LOGIN</span>
+              <span>.AC.IN LOGIN</span>
+            </span>
+          </span>
+          <span class="roll-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="w-full bg-obsidian border-b border-obsidian-rule">
+        <div class="max-w-[1440px] mx-auto px-12 py-20 grid grid-cols-12 gap-10 items-start">
+          <!-- Left: Monumental Headline & Single Primary Action (7 cols) -->
+          <div class="col-span-7 flex flex-col justify-between pt-2">
+            <div class="flex flex-col gap-8">
+              <h1 class="font-display uppercase tracking-[-0.04em] leading-[0.88] text-[96px] text-chalk">
+                <span class="block text-obsidian-muted">THINK</span>
+                <span class="block text-obsidian-secondary">LIKE A</span>
+                <span class="block text-chalk">PARTNER.</span>
+              </h1>
+
+              <p class="font-body text-[17px] leading-[1.55] text-obsidian-secondary max-w-[54ch]">
+                Daily MBB case reps for Indian undergrads &amp; MBA aspirants. Built for cold-call precision, Bayesian campus rankings, and zero-fluff diagnostic reps.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-6 pt-2">
+                <a href="#hero-case" class="roll-link bg-chalk text-obsidian px-7 py-4 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150">
+                  <span class="roll-mask">
+                    <span class="roll-track">
+                      <span>SOLVE TODAY&#39;S 2-MIN SHARPENER</span>
+                      <span>SOLVE TODAY&#39;S 2-MIN SHARPENER</span>
+                    </span>
+                  </span>
+                  <span class="roll-arrow" aria-hidden="true">→</span>
+                </a>
+
+                <div class="flex items-center gap-2.5 font-mono text-xs tracking-[0.06em] text-obsidian-muted uppercase tabular-nums">
+                  <span class="w-1.5 h-1.5 bg-vermilion inline-block" aria-hidden="true"></span>
+                  <span>RESETS 00:00 IST</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Playable Micro-Case Preview Panel (5 cols) -->
+          <aside id="hero-case" class="col-span-5 border border-obsidian-rule bg-obsidian">
+            <!-- Monospace Header -->
+            <div class="px-5 py-3.5 border-b border-obsidian-rule flex items-center justify-between font-mono text-xs tracking-[0.06em] uppercase tabular-nums">
+              <span class="text-chalk font-medium">LIVE MICRO-CASE · EX-01</span>
+              <span class="text-obsidian-muted">2 MIN</span>
+            </div>
+
+            <!-- Compact 3x3 Margin Exhibit Table -->
+            <div class="px-5 py-4 border-b border-obsidian-rule">
+              <table class="w-full border-collapse font-mono text-xs tabular-nums">
+                <thead>
+                  <tr class="border-b border-obsidian-rule text-obsidian-muted uppercase">
+                    <th scope="col" class="text-left font-medium pb-2.5">CHANNEL</th>
+                    <th scope="col" class="text-right font-medium pb-2.5">FY24</th>
+                    <th scope="col" class="text-right font-medium pb-2.5">FY25</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-obsidian-rule text-chalk">
+                  <tr>
+                    <td class="py-2.5 text-left font-body text-[13px] text-obsidian-secondary">Direct Web</td>
+                    <td class="py-2.5 text-right">42.0%</td>
+                    <td class="py-2.5 text-right">39.2%</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 text-left font-body text-[13px] text-obsidian-secondary">Marketplace</td>
+                    <td class="py-2.5 text-right">31.5%</td>
+                    <td class="py-2.5 text-right">24.8%</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 text-left font-body text-[13px] text-obsidian-secondary">Offline GT</td>
+                    <td class="py-2.5 text-right">28.0%</td>
+                    <td class="py-2.5 text-right">27.6%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="mt-3 pt-2.5 border-t border-obsidian-rule font-mono text-[11px] text-obsidian-muted tabular-nums">
+                Note: Marketplace rev. mix shifted 30% → 52% YoY.
+              </p>
+            </div>
+
+            <!-- Curiosity Hook & Micro-Question -->
+            <div class="px-5 py-4 border-b border-obsidian-rule">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="w-1.5 h-1.5 bg-vermilion inline-block shrink-0" aria-hidden="true"></span>
+                <span class="font-mono text-[11px] tracking-[0.06em] uppercase text-vermilion font-medium tabular-nums">
+                  71% OF IIM INDORE PLAYERS MISSED THIS TRAP
+                </span>
+              </div>
+              <p class="font-body text-[15px] font-bold text-chalk leading-[1.4]">
+                What drove over half of the blended margin drop?
+              </p>
+            </div>
+
+            <!-- 3 Tactile Hairline-Separated Choice Rows -->
+            <div class="divide-y divide-obsidian-rule" role="radiogroup" aria-label="Micro-case answer choices">
+              <button type="button" data-choice="A" class="choice-row w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex items-center gap-3.5">
+                  <span class="choice-key w-6 h-6 border border-obsidian-rule flex items-center justify-center font-mono text-xs text-obsidian-muted shrink-0">A</span>
+                  <span class="font-body text-[14px] font-medium">Direct Web discounting erosion</span>
+                </span>
+                <span class="font-mono text-xs opacity-60">→</span>
+              </button>
+
+              <button type="button" data-choice="B" class="choice-row w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex items-center gap-3.5">
+                  <span class="choice-key w-6 h-6 border border-obsidian-rule flex items-center justify-center font-mono text-xs text-obsidian-muted shrink-0">B</span>
+                  <span class="font-body text-[14px] font-medium">Channel mix shift into Marketplace</span>
+                </span>
+                <span class="font-mono text-xs opacity-60">→</span>
+              </button>
+
+              <button type="button" data-choice="C" class="choice-row w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer">
+                <span class="flex items-center gap-3.5">
+                  <span class="choice-key w-6 h-6 border border-obsidian-rule flex items-center justify-center font-mono text-xs text-obsidian-muted shrink-0">C</span>
+                  <span class="font-body text-[14px] font-medium">Offline GT raw-material inflation</span>
+                </span>
+                <span class="font-mono text-xs opacity-60">→</span>
+              </button>
+            </div>
+
+            <!-- Trap Debrief (Revealed on Click, Zero Score-Shaming) -->
+            <div id="trap-debrief" hidden class="px-5 py-3.5 border-t border-obsidian-rule bg-obsidian">
+              <div class="flex items-start gap-2.5">
+                <span id="debrief-tag" class="font-mono text-[11px] uppercase tracking-[0.06em] shrink-0 mt-0.5"></span>
+                <p id="debrief-copy" class="font-body text-[13px] leading-[1.45] text-obsidian-secondary"></p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 2. DUAL OPPOSING CAMPUS & TELEMETRY MARQUEE (Obsidian #0B0D10)        -->
+      <!-- ===================================================================== -->
+      <section id="campus-arena" class="w-full bg-obsidian border-b border-obsidian-rule overflow-hidden">
+        <div class="max-w-[1440px] mx-auto px-12 pt-16 pb-8">
+          <h2 class="font-display uppercase tracking-[-0.04em] leading-[0.9] text-[64px] text-chalk">
+            CAMPUS ARENA ©
+          </h2>
+        </div>
+
+        <div class="marquee-wrap border-t border-obsidian-rule overflow-hidden py-4">
+          <div class="marquee-track-left font-display uppercase tracking-[-0.02em] text-2xl text-chalk whitespace-nowrap">
+            <span class="pr-8">IIM INDORE IPM · IIT DELHI · SRCC · IIM AHMEDABAD · ST. STEPHEN&#39;S · IIT BOMBAY · BITS PILANI ·</span>
+            <span class="pr-8" aria-hidden="true">IIM INDORE IPM · IIT DELHI · SRCC · IIM AHMEDABAD · ST. STEPHEN&#39;S · IIT BOMBAY · BITS PILANI ·</span>
+            <span class="pr-8" aria-hidden="true">IIM INDORE IPM · IIT DELHI · SRCC · IIM AHMEDABAD · ST. STEPHEN&#39;S · IIT BOMBAY · BITS PILANI ·</span>
+          </div>
+        </div>
+
+        <div class="marquee-wrap border-t border-obsidian-rule overflow-hidden py-4">
+          <div class="marquee-track-right font-mono uppercase tracking-[0.06em] text-sm text-obsidian-muted whitespace-nowrap">
+            <span class="pr-8">PROFITABILITY · MARKET ENTRY · PRICING · UNIT ECONOMICS · GUESSTIMATES ·</span>
+            <span class="pr-8" aria-hidden="true">PROFITABILITY · MARKET ENTRY · PRICING · UNIT ECONOMICS · GUESSTIMATES ·</span>
+            <span class="pr-8" aria-hidden="true">PROFITABILITY · MARKET ENTRY · PRICING · UNIT ECONOMICS · GUESSTIMATES ·</span>
+            <span class="pr-8" aria-hidden="true">PROFITABILITY · MARKET ENTRY · PRICING · UNIT ECONOMICS · GUESSTIMATES ·</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 3. ODOMETER ROLLING PROOF STRIP (Crisp Gallery Chalk #F4F3EF)         -->
+      <!-- ===================================================================== -->
+      <section class="w-full bg-chalk text-obsidian border-b border-chalk-rule">
+        <div class="max-w-[1440px] mx-auto grid grid-cols-4 items-baseline divide-x divide-chalk-rule">
+          <div class="px-12 py-12 flex flex-col items-baseline gap-2">
+            <span class="font-mono text-[40px] font-semibold leading-none tracking-[-0.03em] text-obsidian tabular-nums whitespace-nowrap">3x</span>
+            <span class="font-mono text-xs tracking-[0.06em] text-chalk-muted uppercase">WEEKLY FLAGSHIP DROPS</span>
+          </div>
+          <div class="px-12 py-12 flex flex-col items-baseline gap-2">
+            <span class="font-mono text-[40px] font-semibold leading-none tracking-[-0.03em] text-obsidian tabular-nums whitespace-nowrap">4x</span>
+            <span class="font-mono text-xs tracking-[0.06em] text-chalk-muted uppercase">2-MIN SHARPENERS</span>
+          </div>
+          <div class="px-12 py-12 flex flex-col items-baseline gap-2">
+            <span class="font-mono text-[40px] font-semibold leading-none tracking-[-0.03em] text-obsidian tabular-nums whitespace-nowrap">15+</span>
+            <span class="font-mono text-xs tracking-[0.06em] text-chalk-muted uppercase">PLAYERS TO UNLOCK CAMPUS INDEX</span>
+          </div>
+          <div class="px-12 py-12 flex flex-col items-baseline gap-2">
+            <span class="font-mono text-[40px] font-semibold leading-none tracking-[-0.03em] text-obsidian tabular-nums whitespace-nowrap">00:00 IST</span>
+            <span class="font-mono text-xs tracking-[0.06em] text-chalk-muted uppercase">MIDNIGHT RESET</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 4. NUMBERED FULL-WIDTH EDITORIAL ROWS (Crisp Gallery Chalk #F4F3EF)   -->
+      <!-- ===================================================================== -->
+      <section id="how-it-works" class="w-full bg-chalk text-obsidian border-b border-chalk-rule">
+        <div class="max-w-[1440px] mx-auto px-12 pt-24 pb-12">
+          <p class="font-mono text-xs tracking-[0.08em] text-chalk-muted uppercase mb-4">
+            HOW IT WORKS / SYSTEM
+          </p>
+          <h2 class="font-display uppercase tracking-[-0.04em] leading-[0.92] text-[56px] text-obsidian max-w-[18ch]">
+            BUILT FOR COLD-CALL PRECISION.
+          </h2>
+        </div>
+
+        <div class="max-w-[1440px] mx-auto border-t border-chalk-rule divide-y divide-chalk-rule">
+          <!-- Row 01 -->
+          <div class="editorial-row px-12 py-9 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-2 font-mono text-sm font-medium text-chalk-muted tabular-nums">01</div>
+            <div class="col-span-7 flex flex-col gap-1.5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[28px] text-obsidian">
+                3+4 WEEKLY CADENCE
+              </h3>
+              <p class="font-body text-[15px] text-chalk-secondary leading-[1.55]">
+                Mon/Wed/Fri Flagship Drops + Tue/Thu/Sat/Sun 2-Min Sharpeners
+              </p>
+            </div>
+            <div class="col-span-3 flex items-center justify-end gap-2 font-mono text-xs font-medium tracking-[0.06em] text-obsidian uppercase">
+              <span>MON–SUN</span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+
+          <!-- Row 02 -->
+          <div class="editorial-row px-12 py-9 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-2 font-mono text-sm font-medium text-chalk-muted tabular-nums">02</div>
+            <div class="col-span-7 flex flex-col gap-1.5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[28px] text-obsidian">
+                GUIDED VS. PARTNER MODE
+              </h3>
+              <p class="font-body text-[15px] text-chalk-secondary leading-[1.55]">
+                Instant difficulty toggle from novice scaffolding to cold-call pressure
+              </p>
+            </div>
+            <div class="col-span-3 flex items-center justify-end gap-2 font-mono text-xs font-medium tracking-[0.06em] text-obsidian uppercase">
+              <span>CHALK / OBSIDIAN</span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+
+          <!-- Row 03 -->
+          <div class="editorial-row px-12 py-9 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-2 font-mono text-sm font-medium text-chalk-muted tabular-nums">03</div>
+            <div class="col-span-7 flex flex-col gap-1.5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[28px] text-obsidian">
+                BAYESIAN CAMPUS POWER INDEX
+              </h3>
+              <p class="font-body text-[15px] text-chalk-secondary leading-[1.55]">
+                Fair campus rankings where 450-student IPM competes evenly with 4,956-student IIT Delhi
+              </p>
+            </div>
+            <div class="col-span-3 flex items-center justify-end gap-2 font-mono text-xs font-medium tracking-[0.06em] text-emerald-chalk uppercase tabular-nums">
+              <span>MIN. 15 ACTIVE</span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+
+          <!-- Row 04 -->
+          <div class="editorial-row px-12 py-9 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-2 font-mono text-sm font-medium text-chalk-muted tabular-nums">04</div>
+            <div class="col-span-7 flex flex-col gap-1.5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[28px] text-obsidian">
+                DIAGNOSTIC WHATSAPP SHARE CARDS
+              </h3>
+              <p class="font-body text-[15px] text-chalk-secondary leading-[1.55]">
+                Curiosity-driven trap cards with parameterized numeric twins that stop answer leaks
+              </p>
+            </div>
+            <div class="col-span-3 flex items-center justify-end gap-2 font-mono text-xs font-medium tracking-[0.06em] text-obsidian uppercase">
+              <span>ANTI-LEAK</span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 5. CONSULTING RANK LADDER & FRICTIONLESS ENTRY FOOTER (Obsidian)      -->
+      <!-- ===================================================================== -->
+      <section id="rank-ladder" class="w-full bg-obsidian text-chalk">
+        <div class="max-w-[1440px] mx-auto px-12 pt-24 pb-20 border-b border-obsidian-rule">
+          <p class="font-mono text-xs tracking-[0.08em] text-obsidian-muted uppercase mb-10">
+            RANK LADDER / TELEMETRY
+          </p>
+
+          <div class="grid grid-cols-12 gap-10 items-center">
+            <!-- Horizontal Progression Bar (9 cols) -->
+            <div class="col-span-9">
+              <div class="grid grid-cols-6 border border-obsidian-rule divide-x divide-obsidian-rule">
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-obsidian-muted tabular-nums">1000</span>
+                  <div>
+                    <div class="w-full h-0.5 bg-emerald-obsidian mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-obsidian-secondary block">ANALYST</span>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-obsidian-muted tabular-nums">1200</span>
+                  <div>
+                    <div class="w-full h-0.5 bg-emerald-obsidian mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-chalk block">ASSOCIATE</span>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-emerald-obsidian tabular-nums font-medium">1400 · NEXT</span>
+                  <div>
+                    <div class="w-3/4 h-0.5 bg-emerald-obsidian mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-chalk block">CONSULTANT</span>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-obsidian-muted tabular-nums">1600</span>
+                  <div>
+                    <div class="w-full h-0.5 bg-obsidian-rule mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-obsidian-muted block leading-tight">ENGAGEMENT MANAGER</span>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-obsidian-muted tabular-nums">1800</span>
+                  <div>
+                    <div class="w-full h-0.5 bg-obsidian-rule mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-obsidian-muted block">PRINCIPAL</span>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-col justify-between min-h-[112px]">
+                  <span class="font-mono text-[11px] text-brass-obsidian tabular-nums font-medium">2000+ · SEAL</span>
+                  <div>
+                    <div class="w-full h-0.5 bg-brass-obsidian mb-3"></div>
+                    <span class="font-display text-xs uppercase tracking-[-0.02em] text-brass-obsidian block">PARTNER</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Minimal SVG Percentile Ring Preview (3 cols) -->
+            <div class="col-span-3 border border-obsidian-rule p-5 flex items-center gap-5">
+              <svg class="w-16 h-16 shrink-0 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="28" fill="none" stroke="#242830" stroke-width="2.5"></circle>
+                <circle cx="32" cy="32" r="28" fill="none" stroke="#23A88C" stroke-width="2.5" stroke-dasharray="175.93" stroke-dashoffset="24.63"></circle>
+              </svg>
+              <div class="flex flex-col gap-1 font-mono tabular-nums">
+                <span class="text-xs font-semibold text-emerald-obsidian tracking-[0.06em]">TOP 14%</span>
+                <span class="text-lg font-semibold text-chalk leading-none">1,362 ELO</span>
+                <span class="text-[11px] text-obsidian-muted">+38 TO CONSULTANT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bold Full-Bleed Footer CTA -->
+        <footer id="arena-entry" class="w-full bg-obsidian">
+          <div class="max-w-[1440px] mx-auto px-12 pt-20 pb-16">
+            <h2 class="font-display uppercase tracking-[-0.04em] leading-[0.9] text-[64px] text-chalk max-w-[20ch] mb-10">
+              READY FOR YOUR NEXT CASE? ENTER THE ARENA →
+            </h2>
+
+            <form id="verify-form" class="flex items-stretch max-w-[680px] mb-6" novalidate>
+              <label for="campus-email" class="sr-only">Institutional email address</label>
+              <input id="campus-email" type="email" required placeholder="you@iimidr.ac.in or .edu" class="flex-1 bg-obsidian border border-obsidian-rule text-chalk placeholder:text-obsidian-muted px-5 py-4 font-mono text-sm rounded-none focus:outline-none focus:border-chalk focus-visible:ring-2 focus-visible:ring-chalk">
+              <button type="submit" class="roll-link bg-chalk text-obsidian px-7 py-4 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150 shrink-0 cursor-pointer">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>VERIFY &amp; ENTER</span>
+                    <span>VERIFY &amp; ENTER</span>
+                  </span>
+                </span>
+                <span class="roll-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+
+            <p id="verify-status" hidden class="mb-6 font-mono text-xs text-emerald-obsidian tracking-[0.04em]"></p>
+
+            <p class="font-body text-xs leading-[1.6] text-obsidian-muted max-w-[72ch]">
+              DPDP Act Age-Assurance: Players aged 18+ verify directly via institutional <span class="font-mono">.ac.in</span> / <span class="font-mono">.edu</span> email. Year-1 undergraduates aged 17 complete a transparent parent/guardian consent confirmation before leaderboard activation—zero dark patterns, zero hidden tracking.
+              <a href="#arena-entry" class="font-mono text-obsidian-secondary hover:text-chalk underline underline-offset-4 ml-2">DPDP &amp; Privacy Note ↗</a>
+            </p>
+          </div>
+
+          <!-- Bottom Colophon Hairline Bar -->
+          <div class="border-t border-obsidian-rule">
+            <div class="max-w-[1440px] mx-auto px-12 py-6 flex items-center justify-between font-mono text-xs tracking-[0.06em] text-obsidian-muted uppercase tabular-nums">
+              <span>© CASEQUEST</span>
+              <span>PILOT — JAN COHORT</span>
+              <a href="#top" class="text-obsidian-secondary hover:text-chalk transition-colors duration-150">BACK TO TOP ↑</a>
+            </div>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var debriefBox = document.getElementById('trap-debrief');
+      var debriefTag = document.getElementById('debrief-tag');
+      var debriefCopy = document.getElementById('debrief-copy');
+      var choiceButtons = document.querySelectorAll('.choice-row');
+
+      var feedback = {
+        A: {
+          tag: 'TRAP · NOT A',
+          tagClass: 'text-obsidian-muted',
+          copy: 'Direct Web dipped 2.8 pts, but its revenue share shrank. Check the footnote: Marketplace share jumped 30% → 52%, pulling the blended average down.'
+        },
+        B: {
+          tag: 'DIAGNOSTIC · MIX SHIFT',
+          tagClass: 'text-emerald-obsidian',
+          copy: 'Exact read. Marketplace share surged 30% → 52% while its margin fell 6.7 pts — channel mix shift alone drove over half of the blended drop.'
+        },
+        C: {
+          tag: 'TRAP · NOT C',
+          tagClass: 'text-obsidian-muted',
+          copy: 'Offline GT held nearly flat (−0.4 pts). Re-read the footnote: Marketplace revenue mix jumped from 30% to 52% YoY.'
+        }
+      };
+
+      choiceButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-choice');
+          choiceButtons.forEach(function (b) { b.classList.remove('is-selected'); });
+          btn.classList.add('is-selected');
+
+          var item = feedback[key];
+          if (item && debriefBox) {
+            debriefTag.textContent = item.tag;
+            debriefTag.className = 'font-mono text-[11px] uppercase tracking-[0.06em] shrink-0 mt-0.5 ' + item.tagClass;
+            debriefCopy.textContent = item.copy;
+            debriefBox.hidden = false;
+          }
+        });
+      });
+
+      var form = document.getElementById('verify-form');
+      var emailInput = document.getElementById('campus-email');
+      var statusEl = document.getElementById('verify-status');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var val = (emailInput.value || '').trim();
+          if (!val || val.indexOf('@') === -1) {
+            statusEl.textContent = 'ENTER A VALID .AC.IN OR .EDU INSTITUTIONAL EMAIL.';
+            statusEl.className = 'mb-6 font-mono text-xs text-vermilion tracking-[0.04em]';
+            statusEl.hidden = false;
+            return;
+          }
+          statusEl.textContent = 'VERIFICATION LINK DISPATCHED TO ' + val.toUpperCase() + ' · CHECK YOUR CAMPUS INBOX.';
+          statusEl.className = 'mb-6 font-mono text-xs text-emerald-obsidian tracking-[0.04em]';
+          statusEl.hidden = false;
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

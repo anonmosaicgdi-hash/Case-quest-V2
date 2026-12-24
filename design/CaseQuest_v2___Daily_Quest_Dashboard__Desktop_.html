@@ -1,0 +1,570 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseQuest v2 — Daily Quest Dashboard (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2a7094a9ab762845===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        obsidian: '#0B0D10',
+        chalk: '#F4F3EF',
+        'chalk-secondary': '#45484F',
+        'chalk-muted': '#575B63',
+        'chalk-rule': '#D4D2CC',
+        'obsidian-secondary': '#B4B7BE',
+        'obsidian-muted': '#8A8F99',
+        'obsidian-rule': '#242830',
+        vermilion: '#E63B2E',
+        'vermilion-chalk': '#C42A1E',
+        'emerald-chalk': '#0E7C66',
+        'emerald-obsidian': '#23A88C',
+        'brass-obsidian': '#C29327',
+        'brass-chalk': '#8A6512',
+      },
+      fontFamily: {
+        display: ['"Archivo Black"', '"Syne"', 'sans-serif'],
+        body: ['"DM Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', '"JetBrains Mono"', 'monospace'],
+      },
+      borderRadius: {
+        none: '0px',
+        xs: '2px',
+      },
+      boxShadow: {
+        none: 'none',
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Kinetic Split-Text Hover Roll */
+    .roll-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .roll-mask {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      height: 1.25em;
+      line-height: 1.25em;
+      vertical-align: middle;
+    }
+    .roll-track {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-track,
+    .roll-link:focus-visible .roll-track {
+      transform: translateY(-50%);
+    }
+    .roll-arrow {
+      display: inline-block;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .roll-link:hover .roll-arrow,
+    .roll-link:focus-visible .roll-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Editorial Track Row Hover */
+    .editorial-row {
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .editorial-row:hover {
+      background-color: #EBE9E2;
+    }
+    .editorial-row:hover .row-arrow {
+      transform: translateX(4px);
+    }
+    .row-arrow {
+      display: inline-block;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .roll-track,
+      .roll-arrow,
+      .row-arrow,
+      .editorial-row {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body id="top" class="bg-obsidian text-chalk font-body antialiased selection:bg-chalk selection:text-obsidian">
+  <div class="min-h-screen w-full flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 1. STICKY TOP BAR & EDITORIAL TELEMETRY COMMAND STRIP (#0B0D10)       -->
+    <!-- ===================================================================== -->
+    <header class="w-full bg-obsidian border-b border-obsidian-rule sticky top-0 z-40">
+      <div class="max-w-[1440px] mx-auto px-12 h-[72px] flex items-center justify-between">
+        <a href="#top" class="font-display text-xl tracking-[-0.04em] text-chalk uppercase">
+          CASEQUEST
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-10 h-full">
+          <a href="#today-drop" class="roll-link h-full border-t-2 border-chalk font-mono text-xs tracking-[0.08em] text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>TODAY</span>
+                <span>TODAY</span>
+              </span>
+            </span>
+          </a>
+          <a href="#foundation-tracks" class="roll-link h-full border-t-2 border-transparent font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>TRACKS</span>
+                <span>TRACKS</span>
+              </span>
+            </span>
+          </a>
+          <a href="#campus-index" class="roll-link h-full border-t-2 border-transparent font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>CAMPUS</span>
+                <span>CAMPUS</span>
+              </span>
+            </span>
+          </a>
+          <a href="#telemetry-strip" class="roll-link h-full border-t-2 border-transparent font-mono text-xs tracking-[0.08em] text-obsidian-secondary hover:text-chalk uppercase">
+            <span class="roll-mask">
+              <span class="roll-track">
+                <span>RANKS</span>
+                <span>RANKS</span>
+              </span>
+            </span>
+          </a>
+        </nav>
+
+        <div class="px-4 py-2 border border-obsidian-rule bg-obsidian font-mono text-xs font-medium tracking-[0.06em] text-chalk uppercase tabular-nums rounded-none">
+          ASSOCIATE · 1,362
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Width Hairline-Divided Telemetry Command Strip -->
+    <section id="telemetry-strip" class="w-full bg-obsidian border-b border-obsidian-rule">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-12 divide-x divide-obsidian-rule">
+        <!-- Slot 1: Rank & Goal-Gradient Bar (5 cols) -->
+        <div class="col-span-5 px-12 py-5 flex flex-col justify-center gap-2.5">
+          <div class="flex items-center justify-between font-mono text-xs tabular-nums">
+            <span class="text-chalk font-medium tracking-[0.06em]">ASSOCIATE · 1,362 ELO</span>
+            <span class="text-emerald-obsidian font-medium tracking-[0.04em]">+38 ELO TO CONSULTANT</span>
+          </div>
+          <div class="w-full h-[3px] bg-obsidian-rule overflow-hidden">
+            <div class="h-full bg-emerald-obsidian" style="width: 81%;"></div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[11px] tabular-nums">
+            <span class="text-obsidian-muted">162 / 200 TIER PTS</span>
+            <span class="text-brass-obsidian tracking-[0.06em]">PARTNER 2000+</span>
+          </div>
+        </div>
+
+        <!-- Slot 2: Loss-Aversion Streak & Live Reset Clock (4 cols) -->
+        <div class="col-span-4 px-10 py-5 flex items-center gap-3">
+          <span class="w-2 h-2 bg-vermilion inline-block shrink-0" aria-hidden="true"></span>
+          <div class="flex flex-col gap-0.5 font-mono tabular-nums">
+            <span class="text-xs font-medium text-chalk tracking-[0.06em] uppercase">
+              09 DAY STREAK · <span id="reset-clock">04:18:22</span> TO 00:00 IST
+            </span>
+            <span class="text-[11px] text-obsidian-muted tracking-[0.04em] uppercase">
+              SOLVE TODAY&#39;S DROP TO PROTECT STREAK
+            </span>
+          </div>
+        </div>
+
+        <!-- Slot 3: Minimal Hairline SVG Percentile Ring (3 cols) -->
+        <div class="col-span-3 px-10 py-5 flex items-center justify-end gap-4">
+          <svg class="w-12 h-12 shrink-0 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="#242830" stroke-width="2.5"></circle>
+            <circle cx="24" cy="24" r="20" fill="none" stroke="#23A88C" stroke-width="2.5" stroke-dasharray="125.66" stroke-dashoffset="17.59"></circle>
+          </svg>
+          <div class="flex flex-col gap-0.5 font-mono tabular-nums text-right">
+            <span class="text-xs font-semibold text-emerald-obsidian tracking-[0.06em]">TOP 14% · INDIA</span>
+            <span class="text-[11px] text-obsidian-muted">COHORT RANK #418</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="flex-1">
+      <!-- ===================================================================== -->
+      <!-- 2. PRIMARY FOCAL DROP HERO (#0B0D10 — Von Restorff Effect)            -->
+      <!-- ===================================================================== -->
+      <section id="today-drop" class="w-full bg-obsidian border-b border-obsidian-rule">
+        <div class="max-w-[1440px] mx-auto px-12 pt-20 pb-20">
+          <!-- Editorial Stamp -->
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+            <div class="flex items-center gap-2.5 font-mono text-xs tracking-[0.06em] uppercase tabular-nums">
+              <span class="w-2 h-2 bg-vermilion inline-block" aria-hidden="true"></span>
+              <span class="text-chalk font-medium">DROP #14 · MON FLAGSHIP CASE</span>
+            </div>
+            <span id="drop-meta" class="font-mono text-xs tracking-[0.06em] text-obsidian-secondary uppercase tabular-nums">
+              10–12 MIN · 3 STAGES · +120 ELO MAX
+            </span>
+          </div>
+
+          <!-- Monumental Display Headline -->
+          <h1 class="font-display uppercase tracking-[-0.04em] leading-[0.88] text-[92px] mb-7">
+            <span class="block text-obsidian-muted">QUICK-COMMERCE</span>
+            <span class="block text-obsidian-secondary">DARK STORE</span>
+            <span class="block text-chalk">MARGIN COLLAPSE.</span>
+          </h1>
+
+          <p class="font-body text-[17px] leading-[1.55] text-obsidian-secondary max-w-[60ch] mb-10">
+            Unit economics audit across 18 Bengaluru dark stores after rider payout inflation.
+          </p>
+
+          <!-- Mode Segmented Toggle + Primary Focal CTA -->
+          <div class="flex flex-col items-start gap-5">
+            <div class="inline-flex" role="group" aria-label="Difficulty mode">
+              <button id="btn-guided" type="button" aria-pressed="true" class="px-5 py-3 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer transition-colors duration-150">
+                GUIDED MODE
+              </button>
+              <button id="btn-partner" type="button" aria-pressed="false" class="px-5 py-3 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer transition-colors duration-150 flex items-center gap-2">
+                <span id="partner-dot" hidden class="w-1.5 h-1.5 bg-vermilion inline-block" aria-hidden="true"></span>
+                <span>PARTNER MODE (1.25× ELO)</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <a href="#today-drop" class="roll-link min-h-[52px] bg-chalk text-obsidian px-8 py-4 font-mono text-xs font-semibold tracking-[0.06em] uppercase rounded-none border border-chalk hover:bg-obsidian hover:text-chalk transition-colors duration-150">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>ENTER CASE ROOM</span>
+                    <span>ENTER CASE ROOM</span>
+                  </span>
+                </span>
+                <span class="roll-arrow" aria-hidden="true">→</span>
+              </a>
+
+              <span id="mode-reward-note" class="font-mono text-xs tracking-[0.05em] text-obsidian-secondary uppercase tabular-nums">
+                +120 ELO MAX · SCAFFOLDED HINTS
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width 7-Column Weekly Rhythm Strip -->
+        <div class="w-full border-t border-obsidian-rule">
+          <div class="max-w-[1440px] mx-auto grid grid-cols-7 divide-x divide-obsidian-rule">
+            <!-- MON (TODAY) -->
+            <div class="px-5 py-4 border-t-2 border-vermilion flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs font-semibold text-chalk tracking-[0.06em]">MON [FLAGSHIP]</span>
+                <span class="font-mono text-[11px] text-vermilion tracking-[0.05em] uppercase">TODAY · LIVE</span>
+              </div>
+              <span class="w-2 h-2 bg-vermilion inline-block shrink-0" aria-hidden="true"></span>
+            </div>
+
+            <!-- TUE -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-obsidian-muted tracking-[0.06em]">TUE [2-MIN]</span>
+                <span class="font-mono text-[11px] text-obsidian-muted">LOCKED</span>
+              </div>
+              <span class="font-mono text-xs text-obsidian-muted">—</span>
+            </div>
+
+            <!-- WED -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-obsidian-muted tracking-[0.06em]">WED [FLAGSHIP]</span>
+                <span class="font-mono text-[11px] text-obsidian-muted">LOCKED</span>
+              </div>
+              <span class="font-mono text-xs text-obsidian-muted">—</span>
+            </div>
+
+            <!-- THU -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-obsidian-muted tracking-[0.06em]">THU [2-MIN]</span>
+                <span class="font-mono text-[11px] text-obsidian-muted">LOCKED</span>
+              </div>
+              <span class="font-mono text-xs text-obsidian-muted">—</span>
+            </div>
+
+            <!-- FRI -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-obsidian-muted tracking-[0.06em]">FRI [FLAGSHIP]</span>
+                <span class="font-mono text-[11px] text-obsidian-muted">LOCKED</span>
+              </div>
+              <span class="font-mono text-xs text-obsidian-muted">—</span>
+            </div>
+
+            <!-- SAT (COMPLETED) -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-chalk tracking-[0.06em]">SAT [2-MIN]</span>
+                <span class="font-mono text-[11px] text-emerald-obsidian">COMPLETED</span>
+              </div>
+              <svg class="w-4 h-4 text-emerald-obsidian shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 8.5L6.5 12L13 4.5"></path>
+              </svg>
+            </div>
+
+            <!-- SUN (COMPLETED) -->
+            <div class="px-5 py-4 flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="font-mono text-xs text-chalk tracking-[0.06em]">SUN [2-MIN]</span>
+                <span class="font-mono text-[11px] text-emerald-obsidian">COMPLETED</span>
+              </div>
+              <svg class="w-4 h-4 text-emerald-obsidian shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 8.5L6.5 12L13 4.5"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 3. NUMBERED 4 CORE FOUNDATION TRACKS (#F4F3EF — Editorial Index)      -->
+      <!-- ===================================================================== -->
+      <section id="foundation-tracks" class="w-full bg-chalk text-obsidian border-b border-chalk-rule">
+        <div class="max-w-[1440px] mx-auto px-12 pt-20 pb-10">
+          <p class="font-mono text-xs tracking-[0.08em] text-chalk-muted uppercase mb-3">
+            FOUNDATION TRACKS / JAN PILOT
+          </p>
+          <h2 class="font-display uppercase tracking-[-0.04em] leading-[0.92] text-[52px] text-obsidian">
+            CORE CURRICULUM.
+          </h2>
+        </div>
+
+        <div class="max-w-[1440px] mx-auto border-t border-chalk-rule divide-y divide-chalk-rule">
+          <!-- Track 01 -->
+          <div class="editorial-row px-12 py-8 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-1 font-mono text-sm font-medium text-chalk-muted tabular-nums">01</div>
+            <div class="col-span-5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[24px] text-obsidian">
+                PROFITABILITY &amp; UNIT ECONOMICS
+              </h3>
+            </div>
+            <div class="col-span-4 flex flex-col gap-2">
+              <span class="font-mono text-xs text-chalk-secondary tracking-[0.05em] tabular-nums">3/6 DRILLS · 50%</span>
+              <div class="w-full h-[2px] bg-chalk-rule">
+                <div class="h-full bg-emerald-chalk" style="width: 50%;"></div>
+              </div>
+            </div>
+            <div class="col-span-2 flex justify-end">
+              <a href="#foundation-tracks" class="roll-link font-mono text-xs font-semibold tracking-[0.06em] text-obsidian uppercase">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>CONTINUE</span>
+                    <span>CONTINUE</span>
+                  </span>
+                </span>
+                <span class="row-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Track 02 -->
+          <div class="editorial-row px-12 py-8 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-1 font-mono text-sm font-medium text-chalk-muted tabular-nums">02</div>
+            <div class="col-span-5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[24px] text-obsidian">
+                MARKET ENTRY STRATEGY
+              </h3>
+            </div>
+            <div class="col-span-4 flex flex-col gap-2">
+              <span class="font-mono text-xs text-chalk-secondary tracking-[0.05em] tabular-nums">2/6 DRILLS · 33%</span>
+              <div class="w-full h-[2px] bg-chalk-rule">
+                <div class="h-full bg-emerald-chalk" style="width: 33%;"></div>
+              </div>
+            </div>
+            <div class="col-span-2 flex justify-end">
+              <a href="#foundation-tracks" class="roll-link font-mono text-xs font-semibold tracking-[0.06em] text-obsidian uppercase">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>CONTINUE</span>
+                    <span>CONTINUE</span>
+                  </span>
+                </span>
+                <span class="row-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Track 03 -->
+          <div class="editorial-row px-12 py-8 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-1 font-mono text-sm font-medium text-chalk-muted tabular-nums">03</div>
+            <div class="col-span-5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[24px] text-obsidian">
+                GUESSTIMATES &amp; MARKET SIZING
+              </h3>
+            </div>
+            <div class="col-span-4 flex flex-col gap-2">
+              <span class="font-mono text-xs text-chalk-secondary tracking-[0.05em] tabular-nums">4/6 DRILLS · 67%</span>
+              <div class="w-full h-[2px] bg-chalk-rule">
+                <div class="h-full bg-emerald-chalk" style="width: 67%;"></div>
+              </div>
+            </div>
+            <div class="col-span-2 flex justify-end">
+              <a href="#foundation-tracks" class="roll-link font-mono text-xs font-semibold tracking-[0.06em] text-obsidian uppercase">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>CONTINUE</span>
+                    <span>CONTINUE</span>
+                  </span>
+                </span>
+                <span class="row-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Track 04 -->
+          <div class="editorial-row px-12 py-8 grid grid-cols-12 items-center gap-6">
+            <div class="col-span-1 font-mono text-sm font-medium text-chalk-muted tabular-nums">04</div>
+            <div class="col-span-5">
+              <h3 class="font-display uppercase tracking-[-0.03em] leading-[0.96] text-[24px] text-obsidian">
+                PRICING &amp; GROWTH LEVERS
+              </h3>
+            </div>
+            <div class="col-span-4 flex flex-col gap-2">
+              <span class="font-mono text-xs text-chalk-secondary tracking-[0.05em] tabular-nums">1/6 DRILLS · 17%</span>
+              <div class="w-full h-[2px] bg-chalk-rule">
+                <div class="h-full bg-emerald-chalk" style="width: 17%;"></div>
+              </div>
+            </div>
+            <div class="col-span-2 flex justify-end">
+              <a href="#foundation-tracks" class="roll-link font-mono text-xs font-semibold tracking-[0.06em] text-obsidian uppercase">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>CONTINUE</span>
+                    <span>CONTINUE</span>
+                  </span>
+                </span>
+                <span class="row-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 4. LIVE CAMPUS POWER INDEX STRIP (#0B0D10 — Tribal Pull)              -->
+      <!-- ===================================================================== -->
+      <section id="campus-index" class="w-full bg-obsidian text-chalk">
+        <div class="max-w-[1440px] mx-auto px-12 py-20 border-b border-obsidian-rule">
+          <p class="font-mono text-xs tracking-[0.08em] text-obsidian-muted uppercase mb-6">
+            CAMPUS POWER INDEX / BAYESIAN RANKING
+          </p>
+
+          <div class="grid grid-cols-12 items-center gap-8">
+            <div class="col-span-8 flex flex-col gap-4">
+              <div class="flex items-baseline gap-6">
+                <span class="font-mono text-[64px] font-semibold leading-none tracking-[-0.04em] text-chalk tabular-nums">#02</span>
+                <h2 class="font-display uppercase tracking-[-0.04em] leading-[0.92] text-[48px] text-chalk">
+                  IIM INDORE IPM
+                </h2>
+              </div>
+              <p class="font-mono text-sm text-obsidian-secondary tracking-[0.04em] tabular-nums">
+                1,512 POWER INDEX · 42 ACTIVE PLAYERS · 18 PTS BEHIND #01
+              </p>
+            </div>
+
+            <div class="col-span-4 flex flex-col items-end gap-5">
+              <span class="px-3.5 py-2 border border-emerald-obsidian font-mono text-xs font-medium tracking-[0.06em] text-emerald-obsidian uppercase rounded-none tabular-nums">
+                15+ THRESHOLD ACTIVE
+              </span>
+
+              <a href="#campus-index" class="roll-link font-mono text-xs font-semibold tracking-[0.06em] text-chalk uppercase">
+                <span class="roll-mask">
+                  <span class="roll-track">
+                    <span>VIEW CAMPUS ARENA</span>
+                    <span>VIEW CAMPUS ARENA</span>
+                  </span>
+                </span>
+                <span class="roll-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minimal Bottom Colophon Bar -->
+        <footer class="max-w-[1440px] mx-auto px-12 py-6 flex items-center justify-between font-mono text-xs tracking-[0.06em] text-obsidian-muted uppercase tabular-nums">
+          <span>© CASEQUEST</span>
+          <span>PILOT — JAN COHORT</span>
+          <a href="#top" class="text-obsidian-secondary hover:text-chalk transition-colors duration-150">BACK TO TOP ↑</a>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Live ticking countdown from 04:18:22 downward
+      var clockEl = document.getElementById('reset-clock');
+      var remainingSeconds = 4 * 3600 + 18 * 60 + 22;
+      if (clockEl) {
+        setInterval(function () {
+          if (remainingSeconds > 0) remainingSeconds -= 1;
+          var h = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
+          var m = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
+          var s = String(remainingSeconds % 60).padStart(2, '0');
+          clockEl.textContent = h + ':' + m + ':' + s;
+        }, 1000);
+      }
+
+      // Guided vs. Partner Mode Toggle
+      var btnGuided = document.getElementById('btn-guided');
+      var btnPartner = document.getElementById('btn-partner');
+      var partnerDot = document.getElementById('partner-dot');
+      var dropMeta = document.getElementById('drop-meta');
+      var rewardNote = document.getElementById('mode-reward-note');
+
+      function setMode(mode) {
+        if (mode === 'partner') {
+          btnPartner.setAttribute('aria-pressed', 'true');
+          btnGuided.setAttribute('aria-pressed', 'false');
+
+          btnPartner.className = 'px-5 py-3 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-obsidian text-chalk border border-vermilion rounded-none cursor-pointer transition-colors duration-150 flex items-center gap-2';
+          btnGuided.className = 'px-5 py-3 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer transition-colors duration-150';
+          if (partnerDot) partnerDot.hidden = false;
+          if (dropMeta) dropMeta.textContent = '10–12 MIN · 3 STAGES · +150 ELO MAX';
+          if (rewardNote) {
+            rewardNote.textContent = '+150 ELO MAX · COLD-CALL TIMER';
+            rewardNote.className = 'font-mono text-xs tracking-[0.05em] text-vermilion uppercase tabular-nums font-medium';
+          }
+        } else {
+          btnGuided.setAttribute('aria-pressed', 'true');
+          btnPartner.setAttribute('aria-pressed', 'false');
+
+          btnGuided.className = 'px-5 py-3 font-mono text-xs font-semibold tracking-[0.06em] uppercase bg-chalk text-obsidian border border-chalk rounded-none cursor-pointer transition-colors duration-150';
+          btnPartner.className = 'px-5 py-3 font-mono text-xs font-medium tracking-[0.06em] uppercase bg-obsidian text-obsidian-secondary border border-obsidian-rule hover:text-chalk rounded-none cursor-pointer transition-colors duration-150 flex items-center gap-2';
+          if (partnerDot) partnerDot.hidden = true;
+          if (dropMeta) dropMeta.textContent = '10–12 MIN · 3 STAGES · +120 ELO MAX';
+          if (rewardNote) {
+            rewardNote.textContent = '+120 ELO MAX · SCAFFOLDED HINTS';
+            rewardNote.className = 'font-mono text-xs tracking-[0.05em] text-obsidian-secondary uppercase tabular-nums';
+          }
+        }
+      }
+
+      if (btnGuided && btnPartner) {
+        btnGuided.addEventListener('click', function () { setMode('guided'); });
+        btnPartner.addEventListener('click', function () { setMode('partner'); });
+      }
+    })();
+  </script>
+
+
+</body></html>
