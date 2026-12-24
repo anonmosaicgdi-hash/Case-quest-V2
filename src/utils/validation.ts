@@ -19,6 +19,7 @@ export interface ParsedRoute {
   leaderboardTab: LeaderboardTab;
   caseId: string;
   stageIndex: number;
+  trackId: string;
 }
 
 const BASIC_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
@@ -133,6 +134,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -143,6 +145,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -153,6 +156,30 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
+    };
+  }
+
+  if (clean.startsWith('/tracks/')) {
+    const slug = clean.slice('/tracks/'.length) || 'track-01';
+    return {
+      view: 'track',
+      dashboardTab: 'tracks',
+      leaderboardTab: 'campus',
+      caseId: 'drop-14',
+      stageIndex: 1,
+      trackId: slug,
+    };
+  }
+
+  if (clean === '/profile') {
+    return {
+      view: 'profile',
+      dashboardTab: 'today',
+      leaderboardTab: 'campus',
+      caseId: 'drop-14',
+      stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -165,6 +192,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId,
       stageIndex: caseId === 'drop-14' ? 1 : 0,
+      trackId: 'track-01',
     };
   }
 
@@ -175,6 +203,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -185,6 +214,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'individual',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -195,6 +225,7 @@ export function parseRoute(pathname: string): ParsedRoute {
       leaderboardTab: 'campus',
       caseId: 'drop-14',
       stageIndex: 1,
+      trackId: 'track-01',
     };
   }
 
@@ -204,6 +235,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     leaderboardTab: 'campus',
     caseId: 'drop-14',
     stageIndex: 1,
+    trackId: 'track-01',
   };
 }
 
@@ -216,6 +248,10 @@ export function routeToPath(view: ViewName, target?: string): string {
       return '/';
     case 'dashboard':
       return target === 'foundation-tracks' ? '/tracks' : '/today';
+    case 'track':
+      return `/tracks/${target || 'track-01'}`;
+    case 'profile':
+      return '/profile';
     case 'player':
       return `/case/${target || 'drop-14'}`;
     case 'campus':

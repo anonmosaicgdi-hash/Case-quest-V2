@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  FOUNDATION_TRACKS,
+  INITIAL_ATTEMPT_HISTORY,
   PLAYABLE_CASES,
   WEEKLY_RHYTHM,
+  appendAttemptRecord,
   evaluateArithmetic,
   getTierForElo,
   mapEmailToCampus,
+  type AttemptRecord,
 } from '../data/caseData';
 import {
   TWIN_IDS,
@@ -221,4 +225,86 @@ test('2-minute Daily Sharpeners and 7-day Weekly Rhythm Strip are wired cleanly'
   assert.equal(byDay.FRI.caseId, undefined);
   assert.equal(byDay.SUN.caseId, undefined);
 });
+
+test('parseRoute and routeToPath support /tracks/:trackId and /profile cleanly', () => {
+  const t1 = parseRoute('/tracks/track-01');
+  assert.equal(t1.view, 'track');
+  assert.equal(t1.trackId, 'track-01');
+  assert.equal(t1.dashboardTab, 'tracks');
+
+  const t4 = parseRoute('/tracks/track-04');
+  assert.equal(t4.view, 'track');
+  assert.equal(t4.trackId, 'track-04');
+
+  const profile = parseRoute('/profile');
+  assert.equal(profile.view, 'profile');
+
+  assert.equal(routeToPath('track', 'track-02'), '/tracks/track-02');
+  assert.equal(routeToPath('track'), '/tracks/track-01');
+  assert.equal(routeToPath('profile'), '/profile');
+});
+
+test('all 4 Foundation Tracks include 01-06 drills and 3-4 curated beginner resources', () => {
+  assert.equal(FOUNDATION_TRACKS.length, 4);
+  const validResourceTypes = new Set(['GUIDE', 'VIDEO', 'FRAMEWORK']);
+
+  for (const track of FOUNDATION_TRACKS) {
+    assert.ok(track.brief.length > 20, `Missing brief on ${track.id}`);
+    assert.equal(track.drills.length, 6, `Expected 6 drills on ${track.id}`);
+    assert.deepEqual(
+      track.drills.map((d) => d.index),
+      ['01', '02', '03', '04', '05', '06']
+    );
+    assert.ok(
+      track.drills.some((d) => d.status === 'PLAYABLE' && Boolean(d.caseId)),
+      `Track ${track.id} must have at least one playable drill`
+    );
+    assert.ok(
+      track.drills.some((d) => d.status === 'LOCKED'),
+      `Track ${track.id} must mark upcoming Feb drills as LOCKED`
+    );
+    assert.ok(
+      track.resources.length >= 3 && track.resources.length <= 4,
+      `Expected 3-4 curated resources on ${track.id}`
+    );
+    for (const res of track.resources) {
+      assert.ok(validResourceTypes.has(res.type));
+      assert.match(res.url, /^https:\/\//);
+    }
+  }
+});
+
+test('appendAttemptRecord prepends newest attempts, deduplicates by id, and enforces cap', () => {
+  const newAttempt: AttemptRecord = {
+    id: 'att-new-01',
+    caseId: 'drop-14',
+    caseCode: 'DROP #14',
+    caseTitle: 'Quick-Commerce Dark Store Margin Collapse',
+    stageIndex: 1,
+    stageTag: 'UNIT ECONOMICS AUDIT',
+    kind: 'FLAGSHIP',
+    mode: 'partner',
+    twinId: 'TWIN-C',
+    outcome: 'caught',
+    eloDelta: -10,
+    timestamp: '2026-12-24T07:00:00.000Z',
+  };
+
+  const updated = appendAttemptRecord(INITIAL_ATTEMPT_HISTORY, newAttempt);
+  assert.equal(updated.length, INITIAL_ATTEMPT_HISTORY.length + 1);
+  assert.equal(updated[0].id, 'att-new-01');
+  assert.equal(updated[0].twinId, 'TWIN-C');
+  assert.equal(updated[0].outcome, 'caught');
+
+  // Re-appending same id deduplicates cleanly
+  const deduped = appendAttemptRecord(updated, { ...newAttempt, outcome: 'cracked', eloDelta: 45 });
+  assert.equal(deduped.length, updated.length);
+  assert.equal(deduped[0].outcome, 'cracked');
+
+  // Max cap respected
+  const capped = appendAttemptRecord(updated, { ...newAttempt, id: 'att-cap' }, 2);
+  assert.equal(capped.length, 2);
+  assert.equal(capped[0].id, 'att-cap');
+});
+
 

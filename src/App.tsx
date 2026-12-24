@@ -1,21 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  INITIAL_ATTEMPT_HISTORY,
   INITIAL_USER_STATE,
+  PLAYABLE_CASES,
+  appendAttemptRecord,
   getPercentileForElo,
   mapEmailToCampus,
+  type AttemptRecord,
   type DifficultyMode,
   type LeaderboardTab,
   type ShareOutcome,
   type UserState,
   type ViewName,
 } from './data/caseData';
-import { generateSessionSeed } from './utils/numericTwin';
+import {
+  assignTwinId,
+  generateSessionSeed,
+  getEffectiveTwinSeed,
+} from './utils/numericTwin';
 import { parseRoute, routeToPath, type AgeBand } from './utils/validation';
 import { CampusIndexView } from './components/CampusIndexView';
 import { CasePlayerView } from './components/CasePlayerView';
 import { DashboardView } from './components/DashboardView';
 import { LandingView } from './components/LandingView';
+import { ProfileView } from './components/ProfileView';
 import { ShareCardStudioView } from './components/ShareCardStudioView';
+import { TrackDetailView } from './components/TrackDetailView';
 
 const STORAGE_KEY = 'casequest_v2_state';
 
@@ -36,12 +46,21 @@ function loadUserState(): UserState {
         typeof parsed.sessionSeed === 'string' && parsed.sessionSeed.trim()
           ? parsed.sessionSeed
           : generateSessionSeed(),
+      defaultMode:
+        parsed.defaultMode === 'partner' || parsed.defaultMode === 'guided'
+          ? parsed.defaultMode
+          : INITIAL_USER_STATE.defaultMode,
       trackProgress: {
         ...INITIAL_USER_STATE.trackProgress,
         ...(parsed.trackProgress ?? {}),
       },
       scratchNotes: parsed.scratchNotes ?? {},
-      completedStages: Array.isArray(parsed.completedStages) ? parsed.completedStages : [],
+      completedStages: Array.isArray(parsed.completedStages)
+        ? parsed.completedStages
+        : INITIAL_USER_STATE.completedStages,
+      attemptHistory: Array.isArray(parsed.attemptHistory)
+        ? parsed.attemptHistory
+        : INITIAL_ATTEMPT_HISTORY,
     };
   } catch {
     return {
@@ -62,15 +81,16 @@ function getInitialRoute() {
 export default function App() {
   const initialRoute = getInitialRoute();
 
+  const [user, setUser] = useState<UserState>(() => loadUserState());
   const [view, setView] = useState<ViewName>(initialRoute.view);
   const [dashboardTab, setDashboardTab] = useState<'today' | 'tracks'>(initialRoute.dashboardTab);
   const [leaderboardTab, setLeaderboardTab] = useState<LeaderboardTab>(initialRoute.leaderboardTab);
-  const [mode, setMode] = useState<DifficultyMode>('guided');
+  const [mode, setMode] = useState<DifficultyMode>(() => user.defaultMode);
   const [activeCaseId, setActiveCaseId] = useState<string>(initialRoute.caseId);
   const [activeStageIndex, setActiveStageIndex] = useState<number>(initialRoute.stageIndex);
+  const [activeTrackId, setActiveTrackId] = useState<string>(initialRoute.trackId);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>('caught');
   const [previousView, setPreviousView] = useState<ViewName>('dashboard');
-  const [user, setUser] = useState<UserState>(() => loadUserState());
 
   useEffect(() => {
     try {
@@ -89,6 +109,7 @@ export default function App() {
       setLeaderboardTab(parsed.leaderboardTab);
       setActiveCaseId(parsed.caseId);
       setActiveStageIndex(parsed.stageIndex);
+      setActiveTrackId(parsed.trackId);
     }
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -114,6 +135,20 @@ export default function App() {
             window.scrollTo({ top: 0 });
           }
         }, 60);
+        return;
+      }
+
+      if (nextView === 'track') {
+        setActiveTrackId(target ?? 'track-01');
+        setDashboardTab('tracks');
+        setView('track');
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (nextView === 'profile') {
+        setView('profile');
+        window.scrollTo({ top: 0 });
         return;
       }
 
@@ -228,6 +263,24 @@ export default function App() {
           Math.min(1200, prev.cohortRank - Math.round(eloDelta * 1.4))
         );
 
+        const caseItem = PLAYABLE_CASES[caseId] ?? PLAYABLE_CASES['drop-14'];
+        const stageItem = caseItem.stages[stageIndex] ?? caseItem.stages[0];
+        const twinId = assignTwinId(getEffectiveTwinSeed(prev), caseItem.id);
+        const attemptRecord: AttemptRecord = {
+          id: `att-${Date.now()}-${caseItem.id}-s${stageIndex + 1}`,
+          caseId: caseItem.id,
+          caseCode: caseItem.code,
+          caseTitle: caseItem.title,
+          stageIndex,
+          stageTag: stageItem.stageTag,
+          kind: caseItem.kind === 'sharpener' ? '2-MIN' : 'FLAGSHIP',
+          mode,
+          twinId,
+          outcome,
+          eloDelta,
+          timestamp: new Date().toISOString(),
+        };
+
         return {
           ...prev,
           elo: nextElo,
@@ -236,6 +289,7 @@ export default function App() {
           completedDropToday,
           streakDays: nextStreak,
           completedStages: nextStages,
+          attemptHistory: appendAttemptRecord(prev.attemptHistory, attemptRecord),
           lastOutcome: outcome,
           lastCaseId: caseId,
           lastStageIndex: stageIndex,
@@ -243,7 +297,7 @@ export default function App() {
         };
       });
     },
-    []
+    [mode]
   );
 
   const handleOpenShare = useCallback(
@@ -251,12 +305,12 @@ export default function App() {
       setActiveCaseId(caseId);
       setActiveStageIndex(stageIndex);
       setShareOutcome(outcome);
-      setPreviousView('player');
+      setPreviousView(view === 'share' ? 'dashboard' : view);
       syncUrl(routeToPath('share'));
       setView('share');
       window.scrollTo({ top: 0 });
     },
-    [syncUrl]
+    [view, syncUrl]
   );
 
   const handleSaveNote = useCallback((noteKey: string, note: string) => {
@@ -268,6 +322,43 @@ export default function App() {
       },
     }));
   }, []);
+
+  const handleUpdateDefaultMode = useCallback((nextMode: DifficultyMode) => {
+    setMode(nextMode);
+    setUser((prev) => ({
+      ...prev,
+      defaultMode: nextMode,
+    }));
+  }, []);
+
+  const handleResetDemoProgress = useCallback(() => {
+    setUser((prev) => ({
+      ...prev,
+      elo: INITIAL_USER_STATE.elo,
+      streakDays: INITIAL_USER_STATE.streakDays,
+      cohortRank: INITIAL_USER_STATE.cohortRank,
+      percentileTop: INITIAL_USER_STATE.percentileTop,
+      completedDropToday: false,
+      completedStages: [],
+      attemptHistory: [],
+      lastOutcome: INITIAL_USER_STATE.lastOutcome,
+      lastCaseId: INITIAL_USER_STATE.lastCaseId,
+      lastStageIndex: INITIAL_USER_STATE.lastStageIndex,
+      trackProgress: { ...INITIAL_USER_STATE.trackProgress },
+      scratchNotes: {},
+    }));
+  }, []);
+
+  const handleSignOut = useCallback(() => {
+    setUser((prev) => ({
+      ...prev,
+      email: '',
+      dpdpVerified: false,
+      ageBand: undefined,
+      guardianEmail: undefined,
+    }));
+    handleNavigate('landing');
+  }, [handleNavigate]);
 
   if (view === 'landing') {
     return (
@@ -288,6 +379,31 @@ export default function App() {
         onModeChange={setMode}
         onNavigate={handleNavigate}
         onOpenCase={handleOpenCase}
+      />
+    );
+  }
+
+  if (view === 'track') {
+    return (
+      <TrackDetailView
+        trackId={activeTrackId}
+        user={user}
+        onNavigate={handleNavigate}
+        onOpenCase={handleOpenCase}
+      />
+    );
+  }
+
+  if (view === 'profile') {
+    return (
+      <ProfileView
+        user={user}
+        mode={mode}
+        onUpdateDefaultMode={handleUpdateDefaultMode}
+        onResetDemoProgress={handleResetDemoProgress}
+        onSignOut={handleSignOut}
+        onNavigate={handleNavigate}
+        onOpenShare={handleOpenShare}
       />
     );
   }
@@ -330,7 +446,15 @@ export default function App() {
       initialOutcome={shareOutcome}
       onBack={() => {
         const dest = previousView === 'share' ? 'dashboard' : previousView;
-        handleNavigate(dest, dest === 'dashboard' ? 'today-drop' : undefined);
+        if (dest === 'dashboard') {
+          handleNavigate('dashboard', 'today-drop');
+        } else if (dest === 'track') {
+          handleNavigate('track', activeTrackId);
+        } else if (dest === 'player') {
+          handleOpenCase(activeCaseId, activeStageIndex);
+        } else {
+          handleNavigate(dest);
+        }
       }}
     />
   );

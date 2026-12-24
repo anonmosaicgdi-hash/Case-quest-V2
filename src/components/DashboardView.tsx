@@ -420,13 +420,18 @@ export function DashboardView({
 
           <div className="max-w-[1440px] mx-auto border-t border-chalk-rule divide-y divide-chalk-rule">
             {FOUNDATION_TRACKS.map((track) => {
-              const completed = user.trackProgress[track.id] ?? track.completedDrills;
+              const completed = track.drills.filter(
+                (d) =>
+                  d.status === 'COMPLETED' ||
+                  Boolean(d.stageToken && user.completedStages.includes(d.stageToken))
+              ).length;
               const pct = Math.round((completed / track.totalDrills) * 100);
               return (
                 <button
                   key={track.id}
                   type="button"
-                  onClick={() => onOpenCase(track.caseId, track.caseId === 'drop-14' ? 1 : 0)}
+                  data-testid={`dashboard-track-${track.id}`}
+                  onClick={() => onNavigate('track', track.id)}
                   className="editorial-row w-full text-left px-4 md:px-12 py-5 md:py-8 flex flex-col md:grid md:grid-cols-12 md:items-center gap-3 md:gap-6 cursor-pointer"
                 >
                   <div className="flex items-center justify-between md:block md:col-span-1 font-mono text-xs md:text-sm font-medium text-chalk-muted tabular-nums">

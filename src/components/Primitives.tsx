@@ -90,7 +90,7 @@ export function CaseQuestQrCode({ size = 44 }: { size?: number }) {
 }
 
 interface WorkspaceHeaderProps {
-  activeTab: 'today' | 'tracks' | 'campus' | 'ranks';
+  activeTab: 'today' | 'tracks' | 'campus' | 'ranks' | 'profile';
   elo: number;
   tierName: string;
   onNavigate: (view: ViewName, target?: string) => void;
@@ -108,6 +108,8 @@ export function WorkspaceHeader({
     { key: 'campus', label: 'CAMPUS', view: 'campus' },
     { key: 'ranks', label: 'RANKS', view: 'campus', target: 'individual' },
   ];
+
+  const isProfileActive = activeTab === 'profile';
 
   return (
     <header className="w-full bg-obsidian border-b border-obsidian-rule sticky top-0 z-40">
@@ -143,13 +145,19 @@ export function WorkspaceHeader({
 
         <button
           type="button"
-          onClick={() => onNavigate('campus', 'individual')}
-          className="min-h-[44px] md:min-h-0 inline-flex items-center px-3 md:px-4 py-1.5 md:py-2 border border-obsidian-rule hover:border-chalk bg-obsidian font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] text-chalk uppercase tabular-nums rounded-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk"
+          data-testid="header-profile-btn"
+          aria-current={isProfileActive ? 'page' : undefined}
+          onClick={() => onNavigate('profile')}
+          className={`min-h-[44px] md:min-h-0 inline-flex items-center px-3 md:px-4 py-1.5 md:py-2 border font-mono text-[11px] md:text-xs font-medium tracking-[0.06em] uppercase tabular-nums rounded-none whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chalk ${
+            isProfileActive
+              ? 'border-chalk bg-chalk text-obsidian font-semibold'
+              : 'border-obsidian-rule hover:border-chalk bg-obsidian text-chalk'
+          }`}
         >
           <span>
             <span className="hidden sm:inline">{tierName} · </span>
+            <span className="sm:hidden">PROFILE · </span>
             {elo.toLocaleString()}
-            <span className="sm:hidden"> ELO</span>
           </span>
         </button>
       </div>

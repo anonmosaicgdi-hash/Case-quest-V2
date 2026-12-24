@@ -1,6 +1,13 @@
-import type { StageTwinOverride } from '../utils/numericTwin';
+import type { StageTwinOverride, TwinId } from '../utils/numericTwin';
 
-export type ViewName = 'landing' | 'dashboard' | 'player' | 'campus' | 'share';
+export type ViewName =
+  | 'landing'
+  | 'dashboard'
+  | 'player'
+  | 'campus'
+  | 'share'
+  | 'track'
+  | 'profile';
 export type DifficultyMode = 'guided' | 'partner';
 export type LeaderboardTab = 'campus' | 'individual';
 export type ShareOutcome = 'caught' | 'cracked';
@@ -62,13 +69,55 @@ export interface PlayableCase {
   stages: CaseStage[];
 }
 
+export type DrillStatus = 'COMPLETED' | 'PLAYABLE' | 'LOCKED';
+export type ResourceType = 'GUIDE' | 'VIDEO' | 'FRAMEWORK';
+
+export interface TrackDrillItem {
+  index: string;
+  title: string;
+  format: 'FLAGSHIP' | '2-MIN' | 'DRILL';
+  duration: string;
+  status: DrillStatus;
+  caseId?: string;
+  stageIndex?: number;
+  stageToken?: string;
+  releaseNote?: string;
+}
+
+export interface TrackResource {
+  id: string;
+  type: ResourceType;
+  title: string;
+  source: string;
+  duration: string;
+  url: string;
+}
+
 export interface FoundationTrack {
   id: string;
   index: string;
   title: string;
+  brief: string;
   completedDrills: number;
   totalDrills: number;
   caseId: string;
+  drills: TrackDrillItem[];
+  resources: TrackResource[];
+}
+
+export interface AttemptRecord {
+  id: string;
+  caseId: string;
+  caseCode: string;
+  caseTitle: string;
+  stageIndex: number;
+  stageTag: string;
+  kind: 'FLAGSHIP' | '2-MIN';
+  mode: DifficultyMode;
+  twinId: TwinId;
+  outcome: ShareOutcome;
+  eloDelta: number;
+  timestamp: string;
 }
 
 export interface CampusStanding {
@@ -107,12 +156,14 @@ export interface UserState {
   dpdpVerified: boolean;
   ageBand?: '18+' | '17-guardian';
   guardianEmail?: string;
+  defaultMode: DifficultyMode;
   elo: number;
   streakDays: number;
   cohortRank: number;
   percentileTop: number;
   completedDropToday: boolean;
   completedStages: string[];
+  attemptHistory: AttemptRecord[];
   lastOutcome: ShareOutcome;
   lastCaseId: string;
   lastStageIndex: number;
@@ -120,17 +171,50 @@ export interface UserState {
   scratchNotes: Record<string, string>;
 }
 
+export const INITIAL_ATTEMPT_HISTORY: AttemptRecord[] = [
+  {
+    id: 'att-seed-01',
+    caseId: 'sharpener-sat',
+    caseCode: 'SHARPENER #19',
+    caseTitle: 'Low-Cost Airline Ancillary Yield Leak',
+    stageIndex: 0,
+    stageTag: 'YIELD VS CASK',
+    kind: '2-MIN',
+    mode: 'partner',
+    twinId: 'TWIN-B',
+    outcome: 'cracked',
+    eloDelta: 30,
+    timestamp: '2026-12-23T15:40:00.000Z',
+  },
+  {
+    id: 'att-seed-02',
+    caseId: 'drop-14',
+    caseCode: 'DROP #14',
+    caseTitle: 'Quick-Commerce Dark Store Margin Collapse',
+    stageIndex: 0,
+    stageTag: 'THROUGHPUT CHECK',
+    kind: 'FLAGSHIP',
+    mode: 'guided',
+    twinId: 'TWIN-A',
+    outcome: 'cracked',
+    eloDelta: 26,
+    timestamp: '2026-12-22T14:15:00.000Z',
+  },
+];
+
 export const INITIAL_USER_STATE: UserState = {
   email: '',
   sessionSeed: 'cq-session-s04a1',
   campus: 'IIM Indore IPM',
   dpdpVerified: false,
+  defaultMode: 'guided',
   elo: 1362,
   streakDays: 9,
   cohortRank: 418,
   percentileTop: 14,
   completedDropToday: false,
-  completedStages: [],
+  completedStages: ['drop-14-s1', 'sharpener-sat-s1'],
+  attemptHistory: INITIAL_ATTEMPT_HISTORY,
   lastOutcome: 'caught',
   lastCaseId: 'drop-14',
   lastStageIndex: 1,
@@ -142,6 +226,15 @@ export const INITIAL_USER_STATE: UserState = {
   },
   scratchNotes: {},
 };
+
+export function appendAttemptRecord(
+  history: AttemptRecord[],
+  record: AttemptRecord,
+  maxItems = 25
+): AttemptRecord[] {
+  const deduped = history.filter((item) => item.id !== record.id);
+  return [record, ...deduped].slice(0, maxItems);
+}
 
 export const RANK_LADDER: RankTier[] = [
   { name: 'ANALYST', minElo: 1000 },
@@ -295,33 +388,389 @@ export const FOUNDATION_TRACKS: FoundationTrack[] = [
     id: 'track-01',
     index: '01',
     title: 'PROFITABILITY & UNIT ECONOMICS',
+    brief:
+      'Isolate fixed-cost dilution, channel mix shifts, and negative-contribution order growth before touching top-line volume. Built around Indian quick-commerce, D2C, and aviation P&Ls.',
     completedDrills: 3,
     totalDrills: 6,
     caseId: 'drop-14',
+    drills: [
+      {
+        index: '01',
+        title: 'Dark Store Throughput & Shift Utilisation',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'COMPLETED',
+        caseId: 'drop-14',
+        stageIndex: 0,
+        stageToken: 'drop-14-s1',
+      },
+      {
+        index: '02',
+        title: 'Low-Cost Airline Ancillary Yield Leak',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-sat',
+        stageIndex: 0,
+        stageToken: 'sharpener-sat-s1',
+      },
+      {
+        index: '03',
+        title: 'D2C Skincare Repeat-Order Illusion',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-tue',
+        stageIndex: 0,
+        stageToken: 'sharpener-tue-s1',
+      },
+      {
+        index: '04',
+        title: 'Sub-₹199 Basket Fixed-Cost Dilution',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'PLAYABLE',
+        caseId: 'drop-14',
+        stageIndex: 1,
+        stageToken: 'drop-14-s2',
+      },
+      {
+        index: '05',
+        title: 'Contribution Turnaround & SLA Floor',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'PLAYABLE',
+        caseId: 'drop-14',
+        stageIndex: 2,
+        stageToken: 'drop-14-s3',
+      },
+      {
+        index: '06',
+        title: 'Cloud Kitchen Multi-Brand Cannibalisation',
+        format: 'FLAGSHIP',
+        duration: '10 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+    ],
+    resources: [
+      {
+        id: 'res-01-a',
+        type: 'FRAMEWORK',
+        title: 'MECE Profit Tree: Price × Volume vs Fixed/Variable Cost Split',
+        source: 'CASEQUEST FIELD MANUAL',
+        duration: '6 MIN READ',
+        url: 'https://www.mckinsey.com/careers/interviewing',
+      },
+      {
+        id: 'res-01-b',
+        type: 'GUIDE',
+        title: 'Reading Contribution Margin & Mix-Shift Footnotes in 90 Seconds',
+        source: 'UNIT ECONOMICS PRIMER',
+        duration: '8 MIN READ',
+        url: 'https://hbr.org/topic/subject/finance-and-accounting',
+      },
+      {
+        id: 'res-01-c',
+        type: 'VIDEO',
+        title: 'Quick-Commerce Dark Store P&L Walkthrough (Bengaluru Pod Benchmark)',
+        source: 'PARTNER BRIEFING',
+        duration: '11 MIN WATCH',
+        url: 'https://www.bain.com/insights/',
+      },
+      {
+        id: 'res-01-d',
+        type: 'FRAMEWORK',
+        title: 'Break-Even Utilisation Thresholds for Asset-Light Fleets',
+        source: 'OPERATIONS DESK',
+        duration: '5 MIN READ',
+        url: 'https://www.bcg.com/capabilities/operations/overview',
+      },
+    ],
   },
   {
     id: 'track-02',
     index: '02',
     title: 'MARKET ENTRY STRATEGY',
+    brief:
+      'Sequence city launches under tight CapEx envelopes by weighing infrastructure gaps, payback velocity, and unit-level credit risk over raw population totals.',
     completedDrills: 2,
     totalDrills: 6,
     caseId: 'track-market-entry',
+    drills: [
+      {
+        index: '01',
+        title: 'Bengaluru Core Pod Density Check',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'COMPLETED',
+        caseId: 'drop-14',
+        stageIndex: 0,
+        stageToken: 'drop-14-s1',
+      },
+      {
+        index: '02',
+        title: 'Domestic Route Capacity Allocation Audit',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-sat',
+        stageIndex: 0,
+        stageToken: 'sharpener-sat-s1',
+      },
+      {
+        index: '03',
+        title: 'EV Two-Wheeler Fleet Entry in Tier-2 Cities',
+        format: 'DRILL',
+        duration: '5 MIN',
+        status: 'PLAYABLE',
+        caseId: 'track-market-entry',
+        stageIndex: 0,
+        stageToken: 'track-market-entry-s1',
+      },
+      {
+        index: '04',
+        title: 'UPI Merchant Lending Take-Rate Trap',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'PLAYABLE',
+        caseId: 'sharpener-thu',
+        stageIndex: 0,
+        stageToken: 'sharpener-thu-s1',
+      },
+      {
+        index: '05',
+        title: 'Specialty Coffee Franchise vs COCO Expansion',
+        format: 'FLAGSHIP',
+        duration: '10 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+      {
+        index: '06',
+        title: 'Omnichannel Jewellery Tier-2 Flagship Rollout',
+        format: 'FLAGSHIP',
+        duration: '10 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+    ],
+    resources: [
+      {
+        id: 'res-02-a',
+        type: 'FRAMEWORK',
+        title: '3C + CapEx Payback Matrix for Tier-2 India Launches',
+        source: 'CASEQUEST FIELD MANUAL',
+        duration: '7 MIN READ',
+        url: 'https://www.mckinsey.com/featured-insights/india',
+      },
+      {
+        id: 'res-02-b',
+        type: 'GUIDE',
+        title: 'Build vs Partner vs Acquire: Capital Envelope Sanity Checks',
+        source: 'STRATEGY PLAYBOOK',
+        duration: '6 MIN READ',
+        url: 'https://www.bain.com/careers/interview-prep/',
+      },
+      {
+        id: 'res-02-c',
+        type: 'VIDEO',
+        title: 'EV Battery-Swap Infrastructure Economics in Non-Metro Clusters',
+        source: 'MOBILITY BRIEFING',
+        duration: '9 MIN WATCH',
+        url: 'https://www.bcg.com/industries/automotive/electric-vehicles',
+      },
+    ],
   },
   {
     id: 'track-03',
     index: '03',
     title: 'GUESSTIMATES & MARKET SIZING',
+    brief:
+      'Separate installed base from annual replacement pools and sanity-check top-down funnels against bottom-up capacity constraints under interview time pressure.',
     completedDrills: 4,
     totalDrills: 6,
     caseId: 'track-guesstimates',
+    drills: [
+      {
+        index: '01',
+        title: 'Bengaluru Dark Store Daily Order Capacity',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'COMPLETED',
+        caseId: 'drop-14',
+        stageIndex: 0,
+        stageToken: 'drop-14-s1',
+      },
+      {
+        index: '02',
+        title: 'D2C Repeat-Buyer Cohort Funnel',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-tue',
+        stageIndex: 0,
+        stageToken: 'sharpener-tue-s1',
+      },
+      {
+        index: '03',
+        title: 'Airline Seat-Kilometre Yield Benchmark',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-sat',
+        stageIndex: 0,
+        stageToken: 'sharpener-sat-s1',
+      },
+      {
+        index: '04',
+        title: 'Small-Merchant Credit Disbursal Sizing',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-thu',
+        stageIndex: 0,
+        stageToken: 'sharpener-thu-s1',
+      },
+      {
+        index: '05',
+        title: 'UPI Soundbox Replacement Market Sizing',
+        format: 'DRILL',
+        duration: '5 MIN',
+        status: 'PLAYABLE',
+        caseId: 'track-guesstimates',
+        stageIndex: 0,
+        stageToken: 'track-guesstimates-s1',
+      },
+      {
+        index: '06',
+        title: 'Public EV Fast-Charger Demand in 2027',
+        format: 'FLAGSHIP',
+        duration: '8 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+    ],
+    resources: [
+      {
+        id: 'res-03-a',
+        type: 'FRAMEWORK',
+        title: 'India Demographic Reference Sheet (Urban/Rural, Income Deciles, UPI Base)',
+        source: 'CASEQUEST CHEATSHEET',
+        duration: '5 MIN READ',
+        url: 'https://www.rbi.org.in/',
+      },
+      {
+        id: 'res-03-b',
+        type: 'GUIDE',
+        title: 'Replacement Demand vs Installed Base: Avoiding the 10× Error',
+        source: 'QUANT LAB',
+        duration: '6 MIN READ',
+        url: 'https://www.bcg.com/careers/interview-prep',
+      },
+      {
+        id: 'res-03-c',
+        type: 'VIDEO',
+        title: 'Mental Math Shortcuts for Millions, Crores, and Basis Points',
+        source: 'CASE DRILL CLINIC',
+        duration: '8 MIN WATCH',
+        url: 'https://www.mckinsey.com/careers/interviewing',
+      },
+    ],
   },
   {
     id: 'track-04',
     index: '04',
     title: 'PRICING & GROWTH LEVERS',
+    brief:
+      'Capture willingness-to-pay through clean tier segmentation, free-delivery thresholds, and LTV/CAC guardrails without triggering volume collapse or churn spikes.',
     completedDrills: 1,
     totalDrills: 6,
     caseId: 'track-pricing',
+    drills: [
+      {
+        index: '01',
+        title: 'Below-CASK Discounting in Red-Eye Flights',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'COMPLETED',
+        caseId: 'sharpener-sat',
+        stageIndex: 0,
+        stageToken: 'sharpener-sat-s1',
+      },
+      {
+        index: '02',
+        title: 'EdTech Live Cohort Bundling & Price Floor',
+        format: 'DRILL',
+        duration: '5 MIN',
+        status: 'PLAYABLE',
+        caseId: 'track-pricing',
+        stageIndex: 0,
+        stageToken: 'track-pricing-s1',
+      },
+      {
+        index: '03',
+        title: 'Free-Delivery Threshold & Cart Bundling',
+        format: 'FLAGSHIP',
+        duration: '4 MIN',
+        status: 'PLAYABLE',
+        caseId: 'drop-14',
+        stageIndex: 2,
+        stageToken: 'drop-14-s3',
+      },
+      {
+        index: '04',
+        title: 'Flash-Sale Discounting vs M6 Retention',
+        format: '2-MIN',
+        duration: '2 MIN',
+        status: 'PLAYABLE',
+        caseId: 'sharpener-tue',
+        stageIndex: 0,
+        stageToken: 'sharpener-tue-s1',
+      },
+      {
+        index: '05',
+        title: 'B2B SaaS Seat vs Usage Tier Migration',
+        format: 'FLAGSHIP',
+        duration: '10 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+      {
+        index: '06',
+        title: 'OTT Annual Plan Churn vs ARPU Tradeoff',
+        format: 'FLAGSHIP',
+        duration: '10 MIN',
+        status: 'LOCKED',
+        releaseNote: 'RELEASES FEB',
+      },
+    ],
+    resources: [
+      {
+        id: 'res-04-a',
+        type: 'FRAMEWORK',
+        title: 'Value-Based Tiering vs Flat Bundling: Exact WTP Profit Math',
+        source: 'PRICING DESK',
+        duration: '7 MIN READ',
+        url: 'https://hbr.org/topic/subject/pricing',
+      },
+      {
+        id: 'res-04-b',
+        type: 'GUIDE',
+        title: 'Price Elasticity & Minimum Order Value (MOV) Experiments in Consumer Tech',
+        source: 'GROWTH PLAYBOOK',
+        duration: '6 MIN READ',
+        url: 'https://www.bain.com/consulting-services/customer-strategy-and-marketing/pricing/',
+      },
+      {
+        id: 'res-04-c',
+        type: 'VIDEO',
+        title: 'Why Discount-Acquired Cohorts Destroy Payback Periods',
+        source: 'RETENTION CLINIC',
+        duration: '10 MIN WATCH',
+        url: 'https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights',
+      },
+    ],
   },
 ];
 
